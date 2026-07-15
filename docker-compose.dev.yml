@@ -1,0 +1,13 @@
+services:
+  harbour-server:
+    environment:
+      OTEL_LOG_LEVEL: "development"
+      OTEL_LOG_STDOUT: true
+    ports:
+      - "8080:8080"
+  harbour-db:
+    ports:
+      - "5432:5432"
+  harbour-redis:
+    ports:
+      - "6379:6379"

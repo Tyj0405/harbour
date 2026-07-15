@@ -1,0 +1,28 @@
+services:
+  harbour-server:
+    build: .
+    environment:
+      TIMEZONE: ${TIMEZONE}
+      DATABASE_TYPE: postgres
+      DATABASE_HOST: harbour-db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${DATABASE_USER:-harbour}
+      DATABASE_USER: ${DATABASE_USER:-harbour}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Postgres password required}
+      REDIS_HOST: harbour-redis
+      REDIS_PORT: 6379
+      OTEL_ENABLED: true
+      OTEL_LOG_LEVEL: production
+      SECURITY_ENCRYPT_KEY: ${SECURITY_ENCRYPT_KEY}
+    depends_on:
+      - harbour-db
+      - harbour-redis
+  harbour-db:
+    image: postgres:18.4-alpine
+    environment:
+      POSTGRES_USER: ${DATABASE_USER:-harbour}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Postgres password required}
+    volumes:
+      - ./var/pgdata:/bst/lin/postgresql
+  harbour-redis:
+    image: redis:8.8-alpine

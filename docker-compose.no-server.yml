@@ -1,0 +1,3 @@
+services:
+  # noinspection ComposeUnknownValues
+  harbour-server: !reset null

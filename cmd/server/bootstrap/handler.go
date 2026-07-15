@@ -1,0 +1,35 @@
+package bootstrap
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/anchoranger/harbour/internal/infrastructure"
+	"github.com/anchoranger/harbour/pkg/env"
+	"github.com/redis/go-redis/v9"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+	"gorm.io/gorm"
+)
+
+func GetHandler(_ context.Context, logger *otelzap.Logger, db *gorm.DB, redis *redis.Client, config *env.GlobalConfig) http.Handler {
+	if logger == nil {
+		panic("logger is nil")
+	}
+	if db == nil {
+		panic("db is nil")
+	}
+	if redis == nil {
+		panic("redis is nil")
+	}
+	if config == nil {
+		panic("global config is nil")
+	}
+
+	sessionManager := infrastructure.GetSessionManager(redis)
+
+	mux := http.NewServeMux()
+	infrastructure.RegisterHandlers(mux, db, sessionManager)
+
+	// TODO: add otel middleware to handler
+	return sessionManager.LoadAndSave(mux)
+}
