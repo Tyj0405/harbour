@@ -81,6 +81,7 @@ func (s *AuthServiceServer) Login(ctx context.Context, req *authv1.LoginRequest)
 
 	if user.Need2FA {
 		if !s.Session.Exists(ctx, twoFactorUserIdString) {
+			s.Session.Put(ctx, twoFactorUserIdString, user.ID)
 			return &authv1.LoginResponse{Status: authv1.LoginResponse_LOGIN_STATUS_TWO_FACTOR}, nil
 		}
 
