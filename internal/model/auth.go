@@ -68,6 +68,7 @@ type TimeLimitedTwoFactorToken struct {
 	ID       uint
 	Code     string
 	ExpireAt time.Time
+	Used     bool
 	UserID   uint
 	User     User
 }

@@ -11,6 +11,7 @@ import (
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/anchoranger/harbour/internal/model"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type TwoFactorService struct {
@@ -28,7 +29,7 @@ func (s *TwoFactorService) generateSixDigitCode() (string, error) {
 
 func (s *TwoFactorService) SendSmsCode(ctx context.Context, phoneNumber string) error {
 	auth, err := gorm.G[model.SMSCodeAuthentication](s.Db).
-		Preload("User", nil).
+		Joins(clause.InnerJoin.Association("User"), nil).
 		Where(model.SMSCodeAuthentication{PhoneNumber: phoneNumber}).
 		First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -85,10 +86,10 @@ func (s *TwoFactorService) SendEmailCode(ctx context.Context, email string) erro
 
 func (s *TwoFactorService) GetTwoFactorMethods(ctx context.Context, userID uint) (*authv1.GetTwoFactorResponse, error) {
 	user, err := gorm.G[model.User](s.Db).
-		Preload("SMSCode", nil).
-		Preload("EmailCode", nil).
-		Preload("AuthenticatorApp", nil).
-		Preload("SingleUseCode", nil).
+		Joins(clause.LeftJoin.Association("SMSCode"), nil).
+		Joins(clause.LeftJoin.Association("EmailCode"), nil).
+		Joins(clause.LeftJoin.Association("AuthenticatorApp"), nil).
+		Joins(clause.LeftJoin.Association("SingleUseCode"), nil).
 		Where(model.User{ID: userID}).
 		First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
