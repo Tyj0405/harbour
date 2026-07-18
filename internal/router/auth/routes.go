@@ -73,7 +73,7 @@ func (s *ServiceHandler) Login(ctx context.Context, req *authv1.LoginRequest) (*
 func (s *ServiceHandler) SendSmsCode(ctx context.Context, req *authv1.SendSmsCodeRequest) (*authv1.SendSmsCodeResponse, error) {
 	err := s.twoFactorService.SendSmsCode(ctx, req.PhoneNumber)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return &authv1.SendSmsCodeResponse{}, nil
 }
@@ -81,7 +81,7 @@ func (s *ServiceHandler) SendSmsCode(ctx context.Context, req *authv1.SendSmsCod
 func (s *ServiceHandler) SendEmailCode(ctx context.Context, req *authv1.SendEmailCodeRequest) (*authv1.SendEmailCodeResponse, error) {
 	err := s.twoFactorService.SendEmailCode(ctx, req.Email)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return &authv1.SendEmailCodeResponse{}, nil
 }
@@ -94,7 +94,7 @@ func (s *ServiceHandler) GetTwoFactor(ctx context.Context, _ *authv1.GetTwoFacto
 
 	methods, err := s.twoFactorService.GetTwoFactorMethods(ctx, twoFactorContext.UserID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
 	return methods, nil
