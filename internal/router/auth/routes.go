@@ -1,0 +1,113 @@
+package auth
+
+import (
+	"context"
+
+	"connectrpc.com/connect"
+	"github.com/alexedwards/scs/v2"
+	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
+	"github.com/anchoranger/harbour/internal/services/auth"
+	"gorm.io/gorm"
+)
+
+type ServiceHandler struct {
+	session          *SessionHelper
+	loginService     *auth.LoginService
+	twoFactorService *auth.TwoFactorService
+}
+
+func NewServiceHandler(db *gorm.DB, session *scs.SessionManager) *ServiceHandler {
+	return &ServiceHandler{
+		session:          &SessionHelper{session: session},
+		loginService:     &auth.LoginService{Db: db},
+		twoFactorService: &auth.TwoFactorService{Db: db},
+	}
+}
+
+func (s *ServiceHandler) Login(ctx context.Context, req *authv1.LoginRequest) (*authv1.LoginResponse, error) {
+	twoFactorContext := s.session.GetTwoFactorContext(ctx)
+
+	var (
+		authContext *auth.UserAuthContext
+		err         error
+	)
+	switch req.Method.(type) {
+	case *authv1.LoginRequest_Email:
+		authContext, err = s.loginService.LoginWithEmailPassword(ctx, twoFactorContext, req.GetEmail())
+	case *authv1.LoginRequest_Username:
+		authContext, err = s.loginService.LoginWithTenantUsername(ctx, twoFactorContext, req.GetUsername())
+	// For now, all the methods below will NOT need 2FA
+	case *authv1.LoginRequest_SmsCode:
+		authContext, err = s.loginService.LoginWithSmsCode(ctx, twoFactorContext, req.GetSmsCode())
+	case *authv1.LoginRequest_EmailCode:
+		authContext, err = s.loginService.LoginWithEmailCode(ctx, twoFactorContext, req.GetEmailCode())
+	case *authv1.LoginRequest_AuthenticatorApp:
+		authContext, err = s.loginService.AuthenticateWithAuthenticatorApp(ctx, twoFactorContext, req.GetAuthenticatorApp())
+	case *authv1.LoginRequest_SingleUseCode:
+		authContext, err = s.loginService.AuthenticateWithSingleUseCode(ctx, twoFactorContext, req.GetSingleUseCode())
+	default:
+		return nil, connect.NewError(connect.CodeInvalidArgument, nil)
+	}
+
+	switch err.(type) {
+	case nil:
+	case *auth.AuthenticationFailedErr:
+		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+	case *auth.AuthenticationRepeatedMethodErr:
+		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+	case *auth.AuthenticationTwoFactorRequiredErr:
+		s.session.SetTwoFactorContext(ctx, &err.(*auth.AuthenticationTwoFactorRequiredErr).Context)
+		return &authv1.LoginResponse{Status: authv1.LoginResponse_LOGIN_STATUS_TWO_FACTOR}, connect.NewError(connect.CodeUnauthenticated, err)
+	default:
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	err = s.session.Login(ctx, authContext, req.RememberMe)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	return &authv1.LoginResponse{Status: authv1.LoginResponse_LOGIN_STATUS_SUCCESS}, nil
+}
+
+func (s *ServiceHandler) SendSmsCode(ctx context.Context, req *authv1.SendSmsCodeRequest) (*authv1.SendSmsCodeResponse, error) {
+	err := s.twoFactorService.SendSmsCode(ctx, req.PhoneNumber)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+	}
+	return &authv1.SendSmsCodeResponse{}, nil
+}
+
+func (s *ServiceHandler) SendEmailCode(ctx context.Context, req *authv1.SendEmailCodeRequest) (*authv1.SendEmailCodeResponse, error) {
+	err := s.twoFactorService.SendEmailCode(ctx, req.Email)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+	}
+	return &authv1.SendEmailCodeResponse{}, nil
+}
+
+func (s *ServiceHandler) GetTwoFactor(ctx context.Context, _ *authv1.GetTwoFactorRequest) (*authv1.GetTwoFactorResponse, error) {
+	twoFactorContext := s.session.GetTwoFactorContext(ctx)
+	if twoFactorContext == nil {
+		return nil, connect.NewError(connect.CodeUnauthenticated, nil)
+	}
+
+	methods, err := s.twoFactorService.GetTwoFactorMethods(ctx, twoFactorContext.UserID)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+	}
+
+	return methods, nil
+}
+
+func (s *ServiceHandler) Logout(ctx context.Context, _ *authv1.LogoutRequest) (*authv1.LogoutResponse, error) {
+	authContext := s.session.GetLoginContext(ctx)
+
+	err := s.session.Logout(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	_ = s.loginService.Logout(ctx, authContext)
+
+	return &authv1.LogoutResponse{}, nil
+}
