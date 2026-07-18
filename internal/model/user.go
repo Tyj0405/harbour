@@ -16,7 +16,15 @@ type User struct {
 	Need2FA        bool
 	TenantID       uint
 	Tenant         Tenant
-	AuthMethod     []UserAuthentication
-	CreatedAt      time.Time
-	UpdateAt       time.Time
+
+	// Auth
+	UsernamePassword *UsernamePasswordAuthentication
+	EmailPassword    *EmailPasswordAuthentication
+	SMSCode          []SMSCodeAuthentication
+	AuthenticatorApp *AuthenticatorAppAuthentication
+	SingleUseCode    []SingleUseCodeAuthentication
+	TimeLimitedToken []TimeLimitedTwoFactorToken
+
+	CreatedAt time.Time
+	UpdateAt  time.Time
 }

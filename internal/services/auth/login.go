@@ -91,26 +91,26 @@ func (s *LoginService) LoginWithEmailPassword(ctx context.Context, twoFactorCont
 	}
 
 	auth, err := gorm.G[model.EmailPasswordAuthentication](s.Db).
-		Preload("User.User", nil).
+		Preload("User", nil).
 		Where(model.User{Email: &credentials.Email}).
 		First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, &AuthenticationFailedErr{}
 	}
 
-	err = authPassword(credentials.Password, *auth.User.User.HashedPassword)
+	err = authPassword(credentials.Password, *auth.User.HashedPassword)
 	if err != nil {
 		return nil, err
 	}
 
-	if auth.User.User.Need2FA {
-		err = requireTwoFactor(twoFactorContext, auth.User.UserID, AuthenticationMethodEmail)
+	if auth.User.Need2FA {
+		err = requireTwoFactor(twoFactorContext, auth.User.ID, AuthenticationMethodEmail)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	return &UserAuthContext{auth.User.UserID}, nil
+	return &UserAuthContext{auth.User.ID}, nil
 }
 
 func (s *LoginService) LoginWithTenantUsername(ctx context.Context, twoFactorContext *TwoFactorContext, credentials *authv1.LoginRequest_TenantUsernamePasswordLogin) (*UserAuthContext, error) {
@@ -126,19 +126,19 @@ func (s *LoginService) LoginWithTenantUsername(ctx context.Context, twoFactorCon
 		return nil, &AuthenticationFailedErr{}
 	}
 
-	err = authPassword(credentials.Password, *auth.User.User.HashedPassword)
+	err = authPassword(credentials.Password, *auth.User.HashedPassword)
 	if err != nil {
 		return nil, err
 	}
 
-	if auth.User.User.Need2FA {
-		err = requireTwoFactor(twoFactorContext, auth.User.UserID, AuthenticationMethodTenant)
+	if auth.User.Need2FA {
+		err = requireTwoFactor(twoFactorContext, auth.User.ID, AuthenticationMethodTenant)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	return &UserAuthContext{auth.User.UserID}, nil
+	return &UserAuthContext{auth.User.ID}, nil
 }
 
 func (s *LoginService) LoginWithSmsCode(ctx context.Context, twoFactorContext *TwoFactorContext, credentials *authv1.LoginRequest_SMSCodeLogin) (*UserAuthContext, error) {
@@ -179,6 +179,7 @@ func (s *LoginService) AuthenticateWithSingleUseCode(ctx context.Context, twoFac
 	return &UserAuthContext{auth.User.UserID}, nil
 }
 
-func (s *LoginService) Logout(ctx context.Context, authContext *UserAuthContext) error {
+func (s *LoginService) Logout(_ context.Context, _ *UserAuthContext) error {
+	// for future use when action is done after log out like clearing session or logging
 	return nil
 }
