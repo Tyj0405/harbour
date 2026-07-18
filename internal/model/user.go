@@ -16,6 +16,7 @@ type User struct {
 	Need2FA        bool
 	TenantID       uint
 	Tenant         Tenant
+	AuthMethod     []UserAuthentication
 	CreatedAt      time.Time
 	UpdateAt       time.Time
 }

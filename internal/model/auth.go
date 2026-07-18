@@ -57,8 +57,8 @@ type SMSCodeAuthentication struct {
 
 	ID          uint
 	Name        string
-	PhoneNumber string               `gorm:"unique"` // follows E.164
-	User        []UserAuthentication `gorm:"polymorphic:Authentication"`
+	PhoneNumber string             `gorm:"unique"` // follows E.164
+	User        UserAuthentication `gorm:"polymorphic:Authentication"`
 }
 
 func (a SMSCodeAuthentication) GetFactor() AuthenticationFactor {
@@ -94,19 +94,18 @@ type SingleUseCodeAuthentication struct {
 
 	ID   uint
 	Code string
-	User []UserAuthentication `gorm:"polymorphic:Authentication"`
+	User UserAuthentication `gorm:"polymorphic:Authentication"`
 }
 
 func (a SingleUseCodeAuthentication) GetFactor() AuthenticationFactor {
 	return SomethingYouHave
 }
 
-type ForgotPasswordToken struct {
+type OneTimeTwoFactorToken struct {
 	gorm.Model
 
 	ID       uint
-	Selector string
-	Token    string
+	Code     string
 	ExpireAt time.Time
 	UserID   uint
 	User     User
