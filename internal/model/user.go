@@ -21,6 +21,7 @@ type User struct {
 	UsernamePassword *UsernamePasswordAuthentication
 	EmailPassword    *EmailPasswordAuthentication
 	SMSCode          []SMSCodeAuthentication
+	EmailCode        *EmailCodeAuthentication
 	AuthenticatorApp *AuthenticatorAppAuthentication
 	SingleUseCode    []SingleUseCodeAuthentication
 	TimeLimitedToken []TimeLimitedTwoFactorToken
