@@ -38,7 +38,7 @@ sql:
       go:
         package: "dbsqlc"
         sql_package: "pgx/v5"
-        out: "internal/dbsqlc"
+        out: "gen/dbsqlc"
         emit_pointers_for_null_types: true
         emit_params_struct_pointers: true
         emit_result_struct_pointers: true

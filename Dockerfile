@@ -12,8 +12,10 @@ COPY proto buf.gen.yaml ./
 RUN buf generate
 
 COPY --from=sqlc/sqlc:latest /usr/local/bin/sqlc /go/bin/buf
-COPY db sqlc.yaml cmd internal pkg ./
+COPY db sqlc.yaml
 RUN sqlc generate
+
+COPY internal pkg cmd ./
 
 ARG TARGETOS
 ARG TARGETARCH

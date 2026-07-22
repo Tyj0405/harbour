@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/alexedwards/argon2id"
+	"github.com/anchoranger/harbour/gen/dbsqlc"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/anchoranger/harbour/internal/auth"
-	"github.com/anchoranger/harbour/internal/dbsqlc"
 	"github.com/jackc/pgx/v5"
 )
 
