@@ -10,6 +10,7 @@ import (
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/jackc/pgx/v5"
+	"github.com/pquerna/otp/totp"
 )
 
 type LoginService struct {
@@ -183,7 +184,10 @@ func (s *LoginService) AuthenticateWithAuthenticatorApp(ctx context.Context, two
 		return nil, &auth.AuthenticationFailedErr{}
 	}
 
-	// TODO: use totp libraries
+	match := totp.Validate(credentials.Code, authenticatorApp.Secret)
+	if !match {
+		return nil, &auth.AuthenticationFailedErr{}
+	}
 
 	return &auth.UserAuthContext{UserID: twoFactorContext.UserID}, nil
 }
