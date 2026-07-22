@@ -3,7 +3,6 @@ services:
     build: .
     environment:
       TIMEZONE: ${TIMEZONE}
-      DATABASE_TYPE: postgres
       DATABASE_HOST: harbour-db
       DATABASE_PORT: 5432
       DATABASE_NAME: ${DATABASE_USER:-harbour}
@@ -18,7 +17,7 @@ services:
       - harbour-db
       - harbour-redis
   harbour-db:
-    image: postgres:18.4-alpine
+    build: db
     environment:
       POSTGRES_USER: ${DATABASE_USER:-harbour}
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Postgres password required}
