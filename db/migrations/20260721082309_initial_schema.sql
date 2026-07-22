@@ -115,7 +115,8 @@ create table users
     id                  bigserial
         primary key,
     username            text        not null,
-    email               varchar(254),
+    email               varchar(254)
+        unique,
     phone_number        text
         unique,
     hashed_password     text,
