@@ -1,4 +1,4 @@
-package auth
+package handlers
 
 import (
 	"context"
@@ -6,21 +6,22 @@ import (
 	"connectrpc.com/connect"
 	"github.com/alexedwards/scs/v2"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
-	"github.com/anchoranger/harbour/internal/services/auth"
+	"github.com/anchoranger/harbour/internal/auth"
+	"github.com/anchoranger/harbour/internal/auth/services"
 	"github.com/jackc/pgx/v5"
 )
 
 type ServiceHandler struct {
-	session          *SessionHelper
-	loginService     *auth.LoginService
-	twoFactorService *auth.TwoFactorService
+	session          *auth.SessionManager
+	loginService     *services.LoginService
+	twoFactorService *services.TwoFactorService
 }
 
 func NewServiceHandler(db *pgx.Conn, session *scs.SessionManager) *ServiceHandler {
 	return &ServiceHandler{
-		session:          &SessionHelper{session: session},
-		loginService:     &auth.LoginService{Db: db},
-		twoFactorService: &auth.TwoFactorService{Db: db},
+		session:          &auth.SessionManager{session: session},
+		loginService:     &services.LoginService{Db: db},
+		twoFactorService: &services.TwoFactorService{Db: db},
 	}
 }
 

@@ -8,7 +8,7 @@ import (
 	"connectrpc.com/validate"
 	"github.com/alexedwards/scs/v2"
 	"github.com/anchoranger/harbour/gen/harbour/auth/v1/authv1connect"
-	"github.com/anchoranger/harbour/internal/router/auth"
+	"github.com/anchoranger/harbour/internal/auth/handlers"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -17,5 +17,5 @@ func RegisterHandlers(mux *http.ServeMux, db *pgx.Conn, session *scs.SessionMana
 		"harbour.auth.v1.AuthService",
 	)
 	mux.Handle(grpchealth.NewHandler(checker))
-	mux.Handle(authv1connect.NewAuthServiceHandler(auth.NewServiceHandler(db, session), connect.WithInterceptors(validate.NewInterceptor())))
+	mux.Handle(authv1connect.NewAuthServiceHandler(handlers.NewServiceHandler(db, session), connect.WithInterceptors(validate.NewInterceptor())))
 }
