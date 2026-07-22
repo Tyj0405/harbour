@@ -9,9 +9,9 @@ COPY --from=bufbuild/buf:latest /usr/local/bin/buf /go/bin/buf
 COPY proto buf.gen.yaml ./
 RUN buf generate
 
-COPY cmd .
-COPY internal .
-COPY pkg .
+COPY --from=sqlc/sqlc:latest /usr/local/bin/sqlc /go/bin/buf
+COPY db sqlc.yaml cmd internal pkg ./
+RUN sqlc generate
 
 ARG TARGETOS
 ARG TARGETARCH
