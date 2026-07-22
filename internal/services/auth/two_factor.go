@@ -9,13 +9,12 @@ import (
 	"time"
 
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
-	"github.com/anchoranger/harbour/internal/model"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/anchoranger/harbour/internal/dbsqlc"
+	"github.com/jackc/pgx/v5"
 )
 
 type TwoFactorService struct {
-	Db *gorm.DB
+	Db *pgx.Conn
 	// SMS service
 }
 
@@ -28,11 +27,10 @@ func (s *TwoFactorService) generateSixDigitCode() (string, error) {
 }
 
 func (s *TwoFactorService) SendSmsCode(ctx context.Context, phoneNumber string) error {
-	auth, err := gorm.G[model.SMSCodeAuthentication](s.Db).
-		Joins(clause.InnerJoin.Association("User"), nil).
-		Where(model.SMSCodeAuthentication{PhoneNumber: phoneNumber}).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	queries := dbsqlc.New(s.Db)
+
+	user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 
@@ -41,12 +39,7 @@ func (s *TwoFactorService) SendSmsCode(ctx context.Context, phoneNumber string) 
 		return err
 	}
 
-	token := model.TimeLimitedTwoFactorToken{
-		Code:     code,
-		ExpireAt: time.Now().Add(5 * time.Minute),
-		UserID:   auth.User.ID,
-	}
-	err = gorm.G[model.TimeLimitedTwoFactorToken](s.Db).Create(ctx, &token)
+	_, err = queries.CreateOneTimeCode(ctx, &dbsqlc.CreateOneTimeCodeParams{Code: code, UserID: user.ID, ExpireAt: time.Now().Add(5 * time.Minute)})
 	if err != nil {
 		return err
 	}
@@ -57,10 +50,10 @@ func (s *TwoFactorService) SendSmsCode(ctx context.Context, phoneNumber string) 
 }
 
 func (s *TwoFactorService) SendEmailCode(ctx context.Context, email string) error {
-	user, err := gorm.G[model.User](s.Db).
-		Where(model.User{Email: &email}).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	queries := dbsqlc.New(s.Db)
+
+	user, err := queries.GetUserByEmail(ctx, &email)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 
@@ -69,12 +62,7 @@ func (s *TwoFactorService) SendEmailCode(ctx context.Context, email string) erro
 		return err
 	}
 
-	token := model.TimeLimitedTwoFactorToken{
-		Code:     code,
-		ExpireAt: time.Now().Add(5 * time.Minute),
-		User:     user,
-	}
-	err = gorm.G[model.TimeLimitedTwoFactorToken](s.Db).Create(ctx, &token)
+	_, err = queries.CreateOneTimeCode(ctx, &dbsqlc.CreateOneTimeCodeParams{Code: code, UserID: user.ID, ExpireAt: time.Now().Add(5 * time.Minute)})
 	if err != nil {
 		return err
 	}
@@ -84,35 +72,18 @@ func (s *TwoFactorService) SendEmailCode(ctx context.Context, email string) erro
 	return nil
 }
 
-func (s *TwoFactorService) GetTwoFactorMethods(ctx context.Context, userID uint) (*authv1.GetTwoFactorResponse, error) {
-	user, err := gorm.G[model.User](s.Db).
-		Joins(clause.LeftJoin.Association("SMSCode"), nil).
-		Joins(clause.LeftJoin.Association("EmailCode"), nil).
-		Joins(clause.LeftJoin.Association("AuthenticatorApp"), nil).
-		Joins(clause.LeftJoin.Association("SingleUseCode"), nil).
-		Where(model.User{ID: userID}).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+func (s *TwoFactorService) GetTwoFactorMethods(ctx context.Context, userID int64) (*authv1.GetTwoFactorResponse, error) {
+	queries := dbsqlc.New(s.Db)
+
+	authMethods, err := queries.GetUserAuthenticationMethods(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return &authv1.GetTwoFactorResponse{}, nil
 	}
 
-	var (
-		sms   []*authv1.GetTwoFactorResponse_SmsTwoFactorInfo
-		email []*authv1.GetTwoFactorResponse_EmailTwoFactorInfo
-	)
-
-	for _, auth := range sms {
-		sms = append(sms, &authv1.GetTwoFactorResponse_SmsTwoFactorInfo{PhoneNumber: auth.PhoneNumber})
-	}
-
-	if user.Email != nil && user.EmailCode != nil {
-		email = append(email, &authv1.GetTwoFactorResponse_EmailTwoFactorInfo{Email: *user.Email})
-	}
-
 	return &authv1.GetTwoFactorResponse{
-		Sms:              sms,
-		Email:            email,
-		AuthenticatorApp: user.AuthenticatorApp != nil,
-		SingleUseCode:    len(user.SingleUseCode) > 0,
+		Sms:              authMethods.SmsCode > 0,
+		Email:            authMethods.EmailCode > 0,
+		AuthenticatorApp: authMethods.AuthenticatorApp > 0,
+		SingleUseCode:    authMethods.BackupCode > 0,
 	}, nil
 }

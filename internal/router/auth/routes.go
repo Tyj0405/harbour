@@ -7,7 +7,7 @@ import (
 	"github.com/alexedwards/scs/v2"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/anchoranger/harbour/internal/services/auth"
-	"gorm.io/gorm"
+	"github.com/jackc/pgx/v5"
 )
 
 type ServiceHandler struct {
@@ -16,7 +16,7 @@ type ServiceHandler struct {
 	twoFactorService *auth.TwoFactorService
 }
 
-func NewServiceHandler(db *gorm.DB, session *scs.SessionManager) *ServiceHandler {
+func NewServiceHandler(db *pgx.Conn, session *scs.SessionManager) *ServiceHandler {
 	return &ServiceHandler{
 		session:          &SessionHelper{session: session},
 		loginService:     &auth.LoginService{Db: db},

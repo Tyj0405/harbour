@@ -17,10 +17,10 @@ func main() {
 	logger := observability.Logger
 
 	db := bootstrap.GetDatabase(ctx, logger, &conf.Database)
+	defer db.Close(ctx)
 	redis := bootstrap.GetRedis(ctx, logger, &conf.Redis)
 	defer redis.Close()
 	handler := bootstrap.GetHandler(ctx, logger, db, redis, &conf)
-	bootstrap.RunMigration(ctx, logger, db)
 
 	p := new(http.Protocols)
 	p.SetHTTP1(true)

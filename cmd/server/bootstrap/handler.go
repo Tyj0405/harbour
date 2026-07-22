@@ -6,12 +6,12 @@ import (
 
 	"github.com/anchoranger/harbour/internal/infrastructure"
 	"github.com/anchoranger/harbour/pkg/env"
+	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
-	"gorm.io/gorm"
 )
 
-func GetHandler(_ context.Context, logger *otelzap.Logger, db *gorm.DB, redis *redis.Client, config *env.GlobalConfig) http.Handler {
+func GetHandler(_ context.Context, logger *otelzap.Logger, db *pgx.Conn, redis *redis.Client, config *env.GlobalConfig) http.Handler {
 	if logger == nil {
 		panic("logger is nil")
 	}

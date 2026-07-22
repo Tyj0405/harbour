@@ -9,10 +9,10 @@ import (
 	"github.com/alexedwards/scs/v2"
 	"github.com/anchoranger/harbour/gen/harbour/auth/v1/authv1connect"
 	"github.com/anchoranger/harbour/internal/router/auth"
-	"gorm.io/gorm"
+	"github.com/jackc/pgx/v5"
 )
 
-func RegisterHandlers(mux *http.ServeMux, db *gorm.DB, session *scs.SessionManager) {
+func RegisterHandlers(mux *http.ServeMux, db *pgx.Conn, session *scs.SessionManager) {
 	checker := grpchealth.NewStaticChecker(
 		"harbour.auth.v1.AuthService",
 	)

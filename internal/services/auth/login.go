@@ -7,17 +7,16 @@ import (
 
 	"github.com/alexedwards/argon2id"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
-	"github.com/anchoranger/harbour/internal/model"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/anchoranger/harbour/internal/dbsqlc"
+	"github.com/jackc/pgx/v5"
 )
 
 type UserAuthContext struct {
-	UserID uint
+	UserID int64
 }
 
 type TwoFactorContext struct {
-	UserID uint
+	UserID int64
 	Method AuthenticationMethod
 }
 
@@ -50,7 +49,7 @@ func (e *AuthenticationMismatchedTwoFactorContext) Error() string {
 }
 
 type LoginService struct {
-	Db *gorm.DB
+	Db *pgx.Conn
 }
 
 type AuthenticationMethod string
@@ -64,184 +63,176 @@ const (
 	AuthenticationMethodSingleUseCode    AuthenticationMethod = "single_use_code"
 )
 
-func authPassword(password string, hashedPassword string) error {
-	match, err := argon2id.ComparePasswordAndHash(password, hashedPassword)
-	if err != nil {
-		return err
-	}
-
-	if !match {
-		return &AuthenticationFailedErr{}
-	}
-	return nil
-}
-
-func requireTwoFactor(context *TwoFactorContext, userID uint, method AuthenticationMethod) error {
-	if context == nil {
-		return &AuthenticationTwoFactorRequiredErr{TwoFactorContext{userID, method}}
-	}
-
-	if userID != context.UserID {
-		return &AuthenticationMismatchedTwoFactorContext{TwoFactorContext{userID, method}}
-	}
-	return nil
-}
-
-func (s *LoginService) consumeTimeLimitedToken(ctx context.Context, tokens []model.TimeLimitedTwoFactorToken, code string) error {
-	for _, token := range tokens {
-		if token.Code == code {
-			_, err := gorm.G[model.TimeLimitedTwoFactorToken](s.Db).
-				Where(&model.TimeLimitedTwoFactorToken{ID: token.ID}).
-				Select("Used").
-				Updates(ctx, model.TimeLimitedTwoFactorToken{Used: true})
-			if err != nil {
-				return err
-			}
-
-			return nil
-		}
-	}
-	return &AuthenticationFailedErr{}
-}
-
 func (s *LoginService) LoginWithEmailPassword(ctx context.Context, twoFactorContext *TwoFactorContext, credentials *authv1.LoginRequest_EmailPasswordLogin) (*UserAuthContext, error) {
-	if twoFactorContext != nil && twoFactorContext.Method == AuthenticationMethodEmail {
+	const authMethod = AuthenticationMethodEmail
+
+	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
 		return nil, &AuthenticationRepeatedMethodErr{}
 	}
 
-	auth, err := gorm.G[model.EmailPasswordAuthentication](s.Db).
-		Joins(clause.InnerJoin.Association("User"),
-			func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-				db.Where(model.User{Email: &credentials.Email})
-				return nil
-			}).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	queries := dbsqlc.New(s.Db)
+
+	user, err := queries.GetUserByEmail(ctx, &credentials.Email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		user = &dbsqlc.User{ID: 0, HashedPassword: nil}
+	}
+
+	authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
+	if errors.Is(err, pgx.ErrNoRows) || authMethods.EmailPassword == 0 {
+		user = &dbsqlc.User{ID: 0, HashedPassword: nil}
+	}
+
+	if user.HashedPassword == nil {
+		_, _ = argon2id.ComparePasswordAndHash(credentials.Password, "")
 		return nil, &AuthenticationFailedErr{}
 	}
 
-	err = authPassword(credentials.Password, *auth.User.HashedPassword)
+	match, err := argon2id.ComparePasswordAndHash(credentials.Password, *user.HashedPassword)
 	if err != nil {
 		return nil, err
 	}
+	if !match {
+		return nil, &AuthenticationFailedErr{}
+	}
 
-	if auth.User.Need2FA {
-		err = requireTwoFactor(twoFactorContext, auth.User.ID, AuthenticationMethodEmail)
-		if err != nil {
-			return nil, err
+	if user.TwoFactorRequired {
+		if twoFactorContext == nil {
+			return nil, &AuthenticationTwoFactorRequiredErr{TwoFactorContext{user.ID, authMethod}}
+		}
+
+		if twoFactorContext.UserID != user.ID {
+			return nil, &AuthenticationMismatchedTwoFactorContext{TwoFactorContext{user.ID, authMethod}}
 		}
 	}
 
-	return &UserAuthContext{auth.User.ID}, nil
+	return &UserAuthContext{user.ID}, nil
 }
 
 func (s *LoginService) LoginWithTenantUsername(ctx context.Context, twoFactorContext *TwoFactorContext, credentials *authv1.LoginRequest_TenantUsernamePasswordLogin) (*UserAuthContext, error) {
-	if twoFactorContext != nil && twoFactorContext.Method == AuthenticationMethodTenant {
+	const authMethod = AuthenticationMethodTenant
+
+	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
 		return nil, &AuthenticationRepeatedMethodErr{}
 	}
 
-	auth, err := gorm.G[model.EmailPasswordAuthentication](s.Db).
-		Joins(clause.InnerJoin.Association("User"),
-			func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-				db.Where(model.User{Username: credentials.Username, TenantID: uint(credentials.TenantId)})
-				return nil
-			}).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	queries := dbsqlc.New(s.Db)
+
+	user, err := queries.GetUserByUsername(ctx, credentials.Username)
+	if errors.Is(err, pgx.ErrNoRows) {
+		user = &dbsqlc.User{ID: 0, HashedPassword: nil}
+	}
+
+	authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
+	if errors.Is(err, pgx.ErrNoRows) || authMethods.UsernamePassword == 0 {
+		user = &dbsqlc.User{ID: 0, HashedPassword: nil}
+	}
+
+	if user.HashedPassword == nil {
+		_, _ = argon2id.ComparePasswordAndHash(credentials.Password, "")
 		return nil, &AuthenticationFailedErr{}
 	}
 
-	err = authPassword(credentials.Password, *auth.User.HashedPassword)
+	match, err := argon2id.ComparePasswordAndHash(credentials.Password, *user.HashedPassword)
 	if err != nil {
 		return nil, err
 	}
+	if !match {
+		return nil, &AuthenticationFailedErr{}
+	}
 
-	if auth.User.Need2FA {
-		err = requireTwoFactor(twoFactorContext, auth.User.ID, AuthenticationMethodTenant)
-		if err != nil {
-			return nil, err
+	if user.TwoFactorRequired {
+		if twoFactorContext == nil {
+			return nil, &AuthenticationTwoFactorRequiredErr{TwoFactorContext{user.ID, authMethod}}
+		}
+
+		if twoFactorContext.UserID != user.ID {
+			return nil, &AuthenticationMismatchedTwoFactorContext{TwoFactorContext{user.ID, authMethod}}
 		}
 	}
 
-	return &UserAuthContext{auth.User.ID}, nil
+	return &UserAuthContext{user.ID}, nil
 }
 
 func (s *LoginService) LoginWithSmsCode(ctx context.Context, twoFactorContext *TwoFactorContext, credentials *authv1.LoginRequest_SMSCodeLogin) (*UserAuthContext, error) {
-	if twoFactorContext != nil && twoFactorContext.Method == AuthenticationMethodSmsCode {
+	const authMethod = AuthenticationMethodSmsCode
+
+	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
 		return nil, &AuthenticationRepeatedMethodErr{}
 	}
 
-	auth, err := gorm.G[model.SMSCodeAuthentication](s.Db).
-		Where(model.SMSCodeAuthentication{PhoneNumber: credentials.PhoneNumber}).
-		Joins(clause.InnerJoin.Association("User"), nil).
-		Joins(clause.InnerJoin.Association("User.TimeLimitedToken"),
-			func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-				db.Where("expire_at < ?", time.Now()).
-					Where(&model.TimeLimitedTwoFactorToken{Code: credentials.Code, Used: false}, "Used")
-				return nil
-			}).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	queries := dbsqlc.New(s.Db)
+
+	user, err := queries.GetUserByPhoneNumber(ctx, &credentials.PhoneNumber)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, &AuthenticationFailedErr{}
 	}
 
-	err = s.consumeTimeLimitedToken(ctx, auth.User.TimeLimitedToken, credentials.Code)
+	authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
+	if errors.Is(err, pgx.ErrNoRows) || authMethods.SmsCode == 0 {
+		return nil, &AuthenticationFailedErr{}
+	}
+
+	has, err := queries.UseOneTimeCode(ctx, &dbsqlc.UseOneTimeCodeParams{UserID: user.ID, Code: credentials.Code, ExpireAt: time.Now()})
 	if err != nil {
 		return nil, err
 	}
+	if has == 0 {
+		return nil, &AuthenticationFailedErr{}
+	}
 
-	return &UserAuthContext{auth.User.ID}, nil
+	return &UserAuthContext{user.ID}, nil
 }
 
 func (s *LoginService) LoginWithEmailCode(ctx context.Context, twoFactorContext *TwoFactorContext, credentials *authv1.LoginRequest_EmailCodeLogin) (*UserAuthContext, error) {
-	if twoFactorContext != nil && twoFactorContext.Method == AuthenticationMethodEmailCode {
+	const authMethod = AuthenticationMethodEmailCode
+
+	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
 		return nil, &AuthenticationRepeatedMethodErr{}
 	}
 
-	auth, err := gorm.G[model.EmailCodeAuthentication](s.Db).
-		Joins(clause.InnerJoin.Association("User"),
-			func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-				db.Where(model.User{Email: &credentials.Email})
-				return nil
-			}).
-		Joins(clause.InnerJoin.Association("User.TimeLimitedToken"),
-			func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-				db.Where("expire_at < ?", time.Now()).
-					Where(&model.TimeLimitedTwoFactorToken{Code: credentials.Code, Used: false}, "Used")
-				return nil
-			}).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	queries := dbsqlc.New(s.Db)
+
+	user, err := queries.GetUserByEmail(ctx, &credentials.Email)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, &AuthenticationFailedErr{}
 	}
 
-	err = s.consumeTimeLimitedToken(ctx, auth.User.TimeLimitedToken, credentials.Code)
+	authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
+	if errors.Is(err, pgx.ErrNoRows) || authMethods.EmailCode == 0 {
+		return nil, &AuthenticationFailedErr{}
+	}
+
+	has, err := queries.UseOneTimeCode(ctx, &dbsqlc.UseOneTimeCodeParams{UserID: user.ID, Code: credentials.Code, ExpireAt: time.Now()})
 	if err != nil {
 		return nil, err
 	}
+	if has == 0 {
+		return nil, &AuthenticationFailedErr{}
+	}
 
-	return &UserAuthContext{auth.User.ID}, nil
+	return &UserAuthContext{user.ID}, nil
 }
 
 func (s *LoginService) AuthenticateWithAuthenticatorApp(ctx context.Context, twoFactorContext *TwoFactorContext, credentials *authv1.LoginRequest_AuthenticatorAppLogin) (*UserAuthContext, error) {
+	const authMethod = AuthenticationMethodAuthenticatorApp
+
 	if twoFactorContext == nil {
 		return nil, &AuthenticationFailedErr{}
 	}
-	if twoFactorContext.Method == AuthenticationMethodAuthenticatorApp {
+	if twoFactorContext.Method == authMethod {
 		return nil, &AuthenticationRepeatedMethodErr{}
 	}
 
-	user, err := gorm.G[model.User](s.Db).
-		Where(&model.User{ID: twoFactorContext.UserID}).
-		Joins(clause.InnerJoin.Association("AuthenticatorApp"), nil).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	queries := dbsqlc.New(s.Db)
+
+	authenticatorApp, err := queries.GetUserAuthenticatorApp(ctx, twoFactorContext.UserID)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, &AuthenticationFailedErr{}
 	}
 
 	// TODO: use totp libraries
 
-	return &UserAuthContext{user.ID}, nil
+	return &UserAuthContext{twoFactorContext.UserID}, nil
 }
 
 func (s *LoginService) AuthenticateWithSingleUseCode(ctx context.Context, twoFactorContext *TwoFactorContext, credentials *authv1.LoginRequest_SingeUseCodeLogin) (*UserAuthContext, error) {
@@ -252,26 +243,17 @@ func (s *LoginService) AuthenticateWithSingleUseCode(ctx context.Context, twoFac
 		return nil, &AuthenticationRepeatedMethodErr{}
 	}
 
-	user, err := gorm.G[model.User](s.Db).
-		Where(&model.User{ID: twoFactorContext.UserID}).
-		Joins(clause.InnerJoin.Association("SingleUseCode"), nil).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	queries := dbsqlc.New(s.Db)
+
+	has, err := queries.UseBackupCode(ctx, &dbsqlc.UseBackupCodeParams{UserID: twoFactorContext.UserID, Code: credentials.Code})
+	if err != nil {
+		return nil, err
+	}
+	if has == 0 {
 		return nil, &AuthenticationFailedErr{}
 	}
 
-	for _, code := range user.SingleUseCode {
-		if code.Code == credentials.Code {
-			_, err := gorm.G[model.SingleUseCodeAuthentication](s.Db).
-				Where(model.SingleUseCodeAuthentication{ID: code.ID}).
-				Delete(ctx)
-			if err != nil {
-				return nil, err
-			}
-		}
-	}
-
-	return &UserAuthContext{user.ID}, nil
+	return &UserAuthContext{twoFactorContext.UserID}, nil
 }
 
 func (s *LoginService) Logout(_ context.Context, _ *UserAuthContext) error {

@@ -8,14 +8,7 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-type DatabaseType string
-
-const (
-	DatabaseTypePostgres DatabaseType = "postgres"
-)
-
 type DatabaseConfig struct {
-	Type         DatabaseType    `envconfig:"TYPE"`
 	Host         string          `envconfig:"HOST"`
 	Port         uint16          `envconfig:"PORT"`
 	Name         string          `envconfig:"NAME"`
