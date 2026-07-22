@@ -1,5 +1,7 @@
 FROM --platform=${BUILDPLATFORM} golang:1.26-alpine as build
 
+RUN apk --no-cache add geos-dev
+
 WORKDIR /app
 
 COPY go.mod go.sum ./
