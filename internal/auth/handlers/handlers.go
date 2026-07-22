@@ -19,7 +19,7 @@ type ServiceHandler struct {
 
 func NewServiceHandler(db *pgx.Conn, session *scs.SessionManager) *ServiceHandler {
 	return &ServiceHandler{
-		session:          &auth.SessionManager{session: session},
+		session:          &auth.SessionManager{Session: session},
 		loginService:     &services.LoginService{Db: db},
 		twoFactorService: &services.TwoFactorService{Db: db},
 	}

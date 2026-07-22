@@ -30,39 +30,39 @@ type TwoFactorContext struct {
 }
 
 type SessionManager struct {
-	session *scs.SessionManager
+	Session *scs.SessionManager
 }
 
 func (s *SessionManager) ResetTwoFactorContext(ctx context.Context) {
-	s.session.Remove(ctx, twoFactorString)
+	s.Session.Remove(ctx, twoFactorString)
 }
 
 func (s *SessionManager) SetTwoFactorContext(ctx context.Context, twoFactorContext *TwoFactorContext) {
-	s.session.Put(ctx, twoFactorString, *twoFactorContext)
+	s.Session.Put(ctx, twoFactorString, *twoFactorContext)
 }
 
 func (s *SessionManager) Login(ctx context.Context, authContext *UserAuthContext, rememberMe bool) error {
-	err := s.session.RenewToken(ctx)
+	err := s.Session.RenewToken(ctx)
 	if err != nil {
 		return err
 	}
 
 	s.ResetTwoFactorContext(ctx)
-	s.session.RememberMe(ctx, rememberMe)
-	s.session.Put(ctx, userAuthString, *authContext)
+	s.Session.RememberMe(ctx, rememberMe)
+	s.Session.Put(ctx, userAuthString, *authContext)
 	return nil
 }
 
 func (s *SessionManager) Logout(ctx context.Context) error {
-	err := s.session.RenewToken(ctx)
+	err := s.Session.RenewToken(ctx)
 	if err != nil {
 		return err
 	}
-	return s.session.Destroy(ctx)
+	return s.Session.Destroy(ctx)
 }
 
 func (s *SessionManager) GetTwoFactorContext(ctx context.Context) *TwoFactorContext {
-	tmp, ok := s.session.Get(ctx, twoFactorString).(TwoFactorContext)
+	tmp, ok := s.Session.Get(ctx, twoFactorString).(TwoFactorContext)
 	if ok {
 		return &tmp
 	}
@@ -70,7 +70,7 @@ func (s *SessionManager) GetTwoFactorContext(ctx context.Context) *TwoFactorCont
 }
 
 func (s *SessionManager) GetLoginContext(ctx context.Context) *UserAuthContext {
-	tmp, ok := s.session.Get(ctx, userAuthString).(UserAuthContext)
+	tmp, ok := s.Session.Get(ctx, userAuthString).(UserAuthContext)
 	if ok {
 		return &tmp
 	}
