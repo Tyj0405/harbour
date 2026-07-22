@@ -1,0 +1,35 @@
+CREATE TABLE shipping_labels
+(
+    id                  bigserial PRIMARY KEY,
+    company_id          bigint      NOT NULL REFERENCES companies (id),
+    shipping_company_id bigint      NOT NULL REFERENCES companies (id),
+    remarks             text,
+    created_at          timestamptz NOT NULL
+);
+
+CREATE TABLE shipping_routes
+(
+    shipping_label_id bigint  NOT NULL REFERENCES shipping_labels (id),
+    order_no          integer NOT NULL,
+    address_id        bigint  NOT NULL REFERENCES addresses (id),
+    callsign          text,
+    PRIMARY KEY (shipping_label_id, order_no)
+);
+
+CREATE TABLE shipping_list_items
+(
+    id                bigint PRIMARY KEY,
+    shipping_label_id bigint NOT NULL REFERENCES shipping_labels (id),
+    cargo_id          bigint NOT NULL REFERENCES cargos (id),
+    remarks           text,
+    UNIQUE (shipping_label_id, cargo_id)
+);
+
+CREATE TABLE unloading_list_item_images
+(
+    shipping_list_item_id bigint NOT NULL REFERENCES shipping_list_items (id),
+    file_id               bigint NOT NULL REFERENCES files (id),
+    remarks               text,
+    PRIMARY KEY (shipping_list_item_id, file_id)
+);
+
