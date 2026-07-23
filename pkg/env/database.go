@@ -11,7 +11,7 @@ type DatabaseConfig struct {
 	Port     uint16 `envconfig:"PORT"`
 	Name     string `envconfig:"NAME"`
 	User     string `envconfig:"USER"`
-	Password string `envconfig:"PASS"`
+	Password string `envconfig:"PASSWORD"`
 	LogLevel string `envconfig:"LOG_LEVEL" default:"warn"`
 }
 
