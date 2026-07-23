@@ -32,32 +32,32 @@ func (s *ServiceHandler) Login(ctx context.Context, req *authv1.LoginRequest) (*
 		authContext *auth.UserAuthContext
 		err         error
 	)
-	switch req.Method.(type) {
+	switch method := req.Method.(type) {
 	case *authv1.LoginRequest_Email:
-		authContext, err = s.loginService.LoginWithEmailPassword(ctx, twoFactorContext, req.GetEmail())
+		authContext, err = s.loginService.LoginWithEmailPassword(ctx, twoFactorContext, method.Email)
 	case *authv1.LoginRequest_Username:
-		authContext, err = s.loginService.LoginWithTenantUsername(ctx, twoFactorContext, req.GetUsername())
+		authContext, err = s.loginService.LoginWithTenantUsername(ctx, twoFactorContext, method.Username)
 	// For now, all the methods below will NOT need 2FA
 	case *authv1.LoginRequest_SmsCode:
-		authContext, err = s.loginService.LoginWithSmsCode(ctx, twoFactorContext, req.GetSmsCode())
+		authContext, err = s.loginService.LoginWithSmsCode(ctx, twoFactorContext, method.SmsCode)
 	case *authv1.LoginRequest_EmailCode:
-		authContext, err = s.loginService.LoginWithEmailCode(ctx, twoFactorContext, req.GetEmailCode())
+		authContext, err = s.loginService.LoginWithEmailCode(ctx, twoFactorContext, method.EmailCode)
 	case *authv1.LoginRequest_AuthenticatorApp:
-		authContext, err = s.loginService.AuthenticateWithAuthenticatorApp(ctx, twoFactorContext, req.GetAuthenticatorApp())
+		authContext, err = s.loginService.AuthenticateWithAuthenticatorApp(ctx, twoFactorContext, method.AuthenticatorApp)
 	case *authv1.LoginRequest_SingleUseCode:
-		authContext, err = s.loginService.AuthenticateWithSingleUseCode(ctx, twoFactorContext, req.GetSingleUseCode())
+		authContext, err = s.loginService.AuthenticateWithSingleUseCode(ctx, twoFactorContext, method.SingleUseCode)
 	default:
 		return nil, connect.NewError(connect.CodeInvalidArgument, nil)
 	}
 
-	switch err.(type) {
+	switch err := err.(type) {
 	case nil:
 	case *auth.AuthenticationFailedErr:
 		return nil, connect.NewError(connect.CodeUnauthenticated, err)
 	case *auth.AuthenticationRepeatedMethodErr:
 		return nil, connect.NewError(connect.CodeUnauthenticated, err)
 	case *auth.AuthenticationTwoFactorRequiredErr:
-		s.session.SetTwoFactorContext(ctx, &err.(*auth.AuthenticationTwoFactorRequiredErr).Context)
+		s.session.SetTwoFactorContext(ctx, &err.Context)
 		return &authv1.LoginResponse{Status: authv1.LoginResponse_LOGIN_STATUS_TWO_FACTOR}, connect.NewError(connect.CodeUnauthenticated, err)
 	default:
 		return nil, connect.NewError(connect.CodeInternal, err)
