@@ -1,0 +1,62 @@
+name: Tests
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, labeled, unlabeled ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'true'
+
+      - uses: sqlc-dev/setup-sqlc@v3
+        with:
+          sqlc-version: '1.31.1'
+
+      - run: sqlc diff
+      - run: sqlc vet
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: latest
+          problem-matchers: true
+          args: --timeout 2m
+
+      - run: go run golang.org/x/tools/cmd/goimports@latest -w `find . -name '*.go' | grep -v '_gen.go$' | grep -v '.pb.go$'`
+      - run: go mod tidy
+      - run: go generate ./...
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'true'
+
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libgeos-dev
+
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: 'true'
+      - run: buf generate
+
+      - uses: sqlc-dev/setup-sqlc@v3
+        with:
+          sqlc-version: '1.31.1'
+      - run: sqlc generate
+
+      - uses: actions/setup-go@v6
+
+      - run: go mod download
+      - run: go test -v ./...
