@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="go build healthcheck" type="GoApplicationRunConfiguration" factoryName="Go Application">
+    <module name="harbour" />
+    <working_directory value="$PROJECT_DIR$" />
+    <parameters value="http://localhost:8080/" />
+    <kind value="PACKAGE" />
+    <package value="github.com/anchoranger/harbour/cmd/healthcheck" />
+    <directory value="$PROJECT_DIR$" />
+    <auto_managed_config_id value="$PROJECT_DIR$/cmd/healthcheck" />
+    <method v="2" />
+  </configuration>
+</component>
