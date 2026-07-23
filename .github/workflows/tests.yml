@@ -15,6 +15,11 @@ jobs:
         with:
           submodules: 'true'
 
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: 'true'
+      - run: buf generate
+
       - uses: sqlc-dev/setup-sqlc@v3
         with:
           sqlc-version: '1.31.1'
