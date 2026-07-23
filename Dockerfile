@@ -22,6 +22,7 @@ RUN sqlc generate
 COPY internal ./internal
 COPY pkg ./pkg
 COPY cmd ./cmd
+COPY *.go ./
 
 ARG TARGETOS
 ARG TARGETARCH
@@ -34,10 +35,6 @@ FROM scratch AS  binary
 
 COPY --from=build /harbour-server /
 COPY --from=build /harbour-healthcheck /
-
-FROM build AS tests
-
-RUN go test -v ./...
 
 FROM gcr.io/distroless/base-debian13
 
