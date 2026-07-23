@@ -1,4 +1,4 @@
-package server
+package main
 
 import (
 	"context"
@@ -32,7 +32,7 @@ func main() {
 		Protocols: p,
 	}
 
-	logger.Info("... Listening on")
+	logger.Info("... Listening on 0.0.0.0:8080")
 	if err := s.ListenAndServe(); err != nil {
 		logger.Fatal(fmt.Sprintf("listen failed: %v", err))
 	}
