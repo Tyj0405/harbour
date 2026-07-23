@@ -19,6 +19,7 @@ jobs:
         with:
           sqlc-version: '1.31.1'
 
+      - run: sqlc generate
       - run: sqlc diff
       - run: sqlc vet
 
