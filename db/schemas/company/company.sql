@@ -1,0 +1,23 @@
+CREATE TABLE companies
+(
+    id                bigserial PRIMARY KEY,
+    name              text         NOT NULL,
+    registration_code text         NOT NULL,
+    email             varchar(254) NOT NULL,
+    phone_number      text         NOT NULL
+);
+
+CREATE TABLE company_addresses
+(
+    company_id bigint NOT NULL REFERENCES companies (id),
+    address_id bigint NOT NULL REFERENCES addresses (id),
+    PRIMARY KEY (company_id, address_id)
+);
+
+CREATE TABLE company_profile_images
+(
+    company_id bigint NOT NULL REFERENCES companies (id),
+    file_id    bigint NOT NULL REFERENCES files (id),
+    PRIMARY KEY (company_id, file_id)
+);
+

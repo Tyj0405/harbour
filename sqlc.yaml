@@ -1,0 +1,44 @@
+version: "2"
+overrides:
+  go:
+    overrides:
+    - db_type: "pg_catalog.interval"
+      go_type: "time.Duration"
+
+    - db_type: "timestamptz"
+      go_type: "time.Time"
+
+    - db_type: "timestamptz"
+      go_type:
+        type: "time.Time"
+        pointer: true
+      nullable: true
+
+    - db_type: "geometry"
+      go_type:
+        import: "github.com/twpayne/go-geos"
+        package: "geos"
+        type: "Geom"
+
+    - db_type: "geometry"
+      go_type:
+        import: "github.com/twpayne/go-geos"
+        package: "geos"
+        pointer: true
+        type: "Geom"
+      nullable: true
+
+    - db_type: "unit"
+      go_type: "string"
+sql:
+  - engine: "postgresql"
+    queries: "db/schemas/*"
+    schema: "db/migrations"
+    gen:
+      go:
+        package: "dbsqlc"
+        sql_package: "pgx/v5"
+        out: "gen/dbsqlc"
+        emit_pointers_for_null_types: true
+        emit_params_struct_pointers: true
+        emit_result_struct_pointers: true
