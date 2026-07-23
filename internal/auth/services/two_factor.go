@@ -80,9 +80,22 @@ func (s *TwoFactorService) GetTwoFactorMethods(ctx context.Context, userID int64
 		return &authv1.GetTwoFactorResponse{}, nil
 	}
 
+	var (
+		smsInfo   []*authv1.GetTwoFactorResponse_SmsTwoFactorInfo
+		emailInfo []*authv1.GetTwoFactorResponse_EmailTwoFactorInfo
+	)
+
+	if phoneNumber := authMethods.User.PhoneNumber; authMethods.SmsCode > 0 && phoneNumber != nil {
+		smsInfo = append(smsInfo, &authv1.GetTwoFactorResponse_SmsTwoFactorInfo{PhoneNumber: *phoneNumber})
+	}
+
+	if email := authMethods.User.Email; authMethods.SmsCode > 0 && email != nil {
+		emailInfo = append(emailInfo, &authv1.GetTwoFactorResponse_EmailTwoFactorInfo{Email: *email})
+	}
+
 	return &authv1.GetTwoFactorResponse{
-		Sms:              authMethods.SmsCode > 0,
-		Email:            authMethods.EmailCode > 0,
+		Sms:              smsInfo,
+		Email:            emailInfo,
 		AuthenticatorApp: authMethods.AuthenticatorApp > 0,
 		SingleUseCode:    authMethods.BackupCode > 0,
 	}, nil

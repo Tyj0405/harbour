@@ -1,5 +1,6 @@
 -- name: GetUserAuthenticationMethods :one
-SELECT COUNT(up.id) AS username_password,
+SELECT sqlc.embed(u),
+       COUNT(up.id) AS username_password,
        COUNT(ep.id) AS email_password,
        COUNT(sc.id) AS sms_code,
        COUNT(ec.id) AS email_code,
@@ -13,7 +14,7 @@ FROM users u
          LEFT JOIN authenticator_apps ap ON u.id = ap.user_id
          LEFT JOIN backup_codes bc ON u.id = bc.user_id
 WHERE u.id = $1
-GROUP BY u.id;
+GROUP BY u.id, username, email, phone_number, hashed_password, two_factor_required, created_at;
 
 CREATE TABLE username_passwords
 (
