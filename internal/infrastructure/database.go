@@ -5,9 +5,7 @@ import (
 	"fmt"
 
 	"github.com/anchoranger/harbour/pkg/env"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	pgxgeos "github.com/twpayne/pgx-geos"
 )
 
 func GetPostgresDatabase(ctx context.Context, dbConfig *env.DatabaseConfig) *pgxpool.Pool {
@@ -18,15 +16,6 @@ func GetPostgresDatabase(ctx context.Context, dbConfig *env.DatabaseConfig) *pgx
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		panic(err)
-	}
-
-	config := pool.Config()
-	config.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
-		err := pgxgeos.Register(ctx, conn, geos.NewContext())
-		if err != nil {
-			return err
-		}
-		return nil
 	}
 
 	return pool

@@ -15,8 +15,7 @@ require (
 	github.com/pquerna/otp v1.5.0
 	github.com/pressly/goose/v3 v3.27.3
 	github.com/redis/go-redis/v9 v9.21.0
-	github.com/twpayne/go-geos v0.20.2
-	github.com/twpayne/pgx-geos v1.0.1
+	github.com/twpayne/go-geom v1.6.1
 	github.com/uptrace/opentelemetry-go-extra/otelzap v0.3.2
 	go.uber.org/zap v1.28.0
 	google.golang.org/protobuf v1.36.11
