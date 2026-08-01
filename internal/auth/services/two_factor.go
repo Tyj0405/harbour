@@ -14,7 +14,7 @@ import (
 )
 
 type TwoFactorService struct {
-	Db *pgx.Conn
+	Db dbsqlc.DBTX
 	// SMS service
 }
 

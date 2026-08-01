@@ -14,7 +14,7 @@ import (
 )
 
 type LoginService struct {
-	Db *pgx.Conn
+	Db dbsqlc.DBTX
 }
 
 func (s *LoginService) LoginWithEmailPassword(ctx context.Context, twoFactorContext *auth.TwoFactorContext, credentials *authv1.LoginRequest_EmailPasswordLogin) (*auth.UserAuthContext, error) {

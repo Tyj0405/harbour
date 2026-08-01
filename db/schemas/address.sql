@@ -9,5 +9,5 @@ CREATE TABLE addresses
     state        text NOT NULL,
     postcode     text NOT NULL,
     country_code text NOT NULL,
-    coordinate   geography
+    coordinate   geometry
 );

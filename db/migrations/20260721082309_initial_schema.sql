@@ -15,7 +15,7 @@ create table addresses
     state        text not null,
     postcode     text not null,
     country_code text not null,
-    coordinate   geography
+    coordinate   geometry
 );
 
 CREATE TABLE cargos
