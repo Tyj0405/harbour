@@ -1,9 +1,5 @@
 FROM --platform=${BUILDPLATFORM} golang:1.26 AS build
 
-RUN apt-get update  \
-    && apt-get install -y libgeos-dev  \
-    && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
 
 COPY go.mod go.sum ./
@@ -26,7 +22,7 @@ COPY *.go ./
 
 ARG TARGETOS
 ARG TARGETARCH
-RUN CGO_ENABLED=1 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -v -o /harbour-server ./cmd/server
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -v -o /harbour-healthcheck ./cmd/healthcheck
@@ -45,9 +41,6 @@ HEALTHCHECK --interval=5m --timeout=3s \
 
 WORKDIR /
 
-COPY --from=build /usr/lib/x86_64-linux-gnu/libgeos* /usr/lib/x86_64-linux-gnu/
-COPY --from=build /usr/lib/x86_64-linux-gnu/libstdc* /usr/lib/x86_64-linux-gnu/
-COPY --from=build /usr/lib/x86_64-linux-gnu/libgcc* /usr/lib/x86_64-linux-gnu/
 COPY --from=build /harbour-server /
 COPY --from=build /harbour-healthcheck /
 
