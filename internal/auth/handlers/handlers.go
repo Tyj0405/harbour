@@ -5,10 +5,10 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/alexedwards/scs/v2"
+	"github.com/anchoranger/harbour/gen/dbsqlc"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/auth/services"
-	"github.com/jackc/pgx/v5"
 )
 
 type ServiceHandler struct {
@@ -17,7 +17,7 @@ type ServiceHandler struct {
 	twoFactorService *services.TwoFactorService
 }
 
-func NewServiceHandler(db *pgx.Conn, session *scs.SessionManager) *ServiceHandler {
+func NewServiceHandler(db dbsqlc.DBTX, session *scs.SessionManager) *ServiceHandler {
 	return &ServiceHandler{
 		session:          &auth.SessionManager{Session: session},
 		loginService:     &services.LoginService{Db: db},

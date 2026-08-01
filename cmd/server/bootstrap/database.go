@@ -5,17 +5,17 @@ import (
 
 	"github.com/anchoranger/harbour/internal/infrastructure"
 	"github.com/anchoranger/harbour/pkg/env"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
-func GetDatabase(ctx context.Context, logger *otelzap.Logger, conf *env.DatabaseConfig) *pgx.Conn {
+func GetDatabase(ctx context.Context, logger *otelzap.Logger, conf *env.DatabaseConfig) *pgxpool.Pool {
 	if logger == nil {
 		panic("logger is nil")
 	}
 	if conf == nil {
 		panic("database config is nil")
 	}
-	db := infrastructure.GetPostgresDatabase(ctx, conf)
-	return db
+	pool := infrastructure.GetPostgresDatabase(ctx, conf)
+	return pool
 }

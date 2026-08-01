@@ -7,7 +7,6 @@ import (
 
 	"github.com/anchoranger/harbour/cmd/server/bootstrap"
 	"github.com/anchoranger/harbour/pkg/env"
-	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -18,13 +17,13 @@ func main() {
 	observability := bootstrap.GetObservability(ctx, &conf.Observability)
 	logger := observability.Logger
 
-	db := bootstrap.GetDatabase(ctx, logger, &conf.Database)
-	defer func(db *pgx.Conn, ctx context.Context) { _ = db.Close(ctx) }(db, ctx)
+	pool := bootstrap.GetDatabase(ctx, logger, &conf.Database)
+	defer pool.Close()
 
 	redisClient := bootstrap.GetRedis(ctx, logger, &conf.Redis)
 	defer func(redis *redis.Client) { _ = redis.Close() }(redisClient)
 
-	handler := bootstrap.GetHandler(ctx, logger, db, redisClient, &conf)
+	handler := bootstrap.GetHandler(ctx, logger, pool, redisClient, &conf)
 
 	p := new(http.Protocols)
 	p.SetHTTP1(true)
