@@ -23,25 +23,21 @@ COPY *.go ./
 ARG TARGETOS
 ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
-    go build -v -o /harbour-server ./cmd/server
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
-    go build -v -o /harbour-healthcheck ./cmd/healthcheck
+    go build -v -o /harbour ./cmd/main
 
 FROM scratch AS  binary
 
-COPY --from=build /harbour-server /
-COPY --from=build /harbour-healthcheck /
+COPY --from=build /harbour /
 
 FROM gcr.io/distroless/base-debian13
 
 USER nonroot:nonroot
 EXPOSE 8080
 HEALTHCHECK --interval=5m --timeout=3s \
-              CMD ./harbour-healthcheck http://localhost:8080 || exit 1
+              CMD ./harbour healthcheck http://localhost:8080 || exit 1
 
 WORKDIR /
 
-COPY --from=build /harbour-server /
-COPY --from=build /harbour-healthcheck /
+COPY --from=build /harbour /
 
-ENTRYPOINT ["/harbour-server"]
+ENTRYPOINT ["/harbour", "server"]
