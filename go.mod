@@ -17,6 +17,7 @@ require (
 	github.com/redis/go-redis/v9 v9.21.0
 	github.com/twpayne/go-geom v1.6.1
 	github.com/uptrace/opentelemetry-go-extra/otelzap v0.3.2
+	github.com/urfave/cli/v3 v3.11.0
 	go.uber.org/zap v1.28.0
 	google.golang.org/protobuf v1.36.11
 )
