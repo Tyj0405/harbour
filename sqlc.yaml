@@ -18,13 +18,6 @@ overrides:
     - db_type: "geometry"
       go_type: "github.com/twpayne/go-geom.MultiPolygon"
       nullable: true
-
-    - db_type: "unit"
-      go_type: "string"
-
-    - db_type: "unit"
-      go_type: "string"
-      nullable: true
 sql:
   - engine: "postgresql"
     queries: "db/schemas/*"
