@@ -1,6 +1,6 @@
 CREATE TYPE vessel_type AS ENUM ('container', 'tanker', 'breakbulk', 'bulk', 'reefer', 'roro', 'cruise');
 
-CREATE TABLE vessel
+CREATE TABLE vessels
 (
     id               bigserial PRIMARY KEY,
     name             text        NOT NULL,

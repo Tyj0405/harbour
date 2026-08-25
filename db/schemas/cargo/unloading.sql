@@ -2,7 +2,7 @@ CREATE TABLE unloading_labels
 (
     id                bigserial PRIMARY KEY,
     shipping_label_id bigint      NOT NULL REFERENCES shipping_labels (id),
-    vessel_id         bigint      NOT NULL REFERENCES vessel (id),
+    vessel_id         bigint      NOT NULL REFERENCES vessels (id),
     remarks           text,
     created_at        timestamptz NOT NULL
 );
