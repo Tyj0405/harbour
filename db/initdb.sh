@@ -39,7 +39,3 @@ for DB in template_postgis "$POSTGRES_DB"; do
 		$$;
 EOSQL
 done
-
-"${psql[@]}" --dbname="$POSTGRES_DB" <<-'EOSQL'
-CREATE EXTENSION IF NOT EXISTS unit;
-EOSQL

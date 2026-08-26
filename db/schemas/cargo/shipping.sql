@@ -25,7 +25,7 @@ CREATE TABLE shipping_list_items
     UNIQUE (shipping_label_id, cargo_id)
 );
 
-CREATE TABLE unloading_list_item_images
+CREATE TABLE shipping_list_item_images
 (
     shipping_list_item_id bigint NOT NULL REFERENCES shipping_list_items (id),
     file_id               bigint NOT NULL REFERENCES files (id),

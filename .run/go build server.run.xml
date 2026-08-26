@@ -2,8 +2,9 @@
   <configuration default="false" name="go build server" type="GoApplicationRunConfiguration" factoryName="Go Application">
     <module name="harbour" />
     <working_directory value="$PROJECT_DIR$" />
+    <parameters value="server" />
     <kind value="PACKAGE" />
-    <package value="github.com/anchoranger/harbour/cmd/server" />
+    <package value="github.com/anchoranger/harbour/cmd/main" />
     <directory value="$PROJECT_DIR$/cmd/server" />
     <filePath value="$PROJECT_DIR$/../harbour|$PROJECT_DIR$/cmd/server/server.go" />
     <method v="2" />

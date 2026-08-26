@@ -1,0 +1,8 @@
+CREATE TABLE liquid_tanks
+(
+    id               bigserial PRIMARY KEY,
+    name             text    NOT NULL,
+    area             box2d   NOT NULL,
+    maximum_volume_l integer NOT NULL,
+    wharf_id         bigint  NOT NULL REFERENCES wharfs (id)
+);
