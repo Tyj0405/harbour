@@ -19,6 +19,7 @@ CREATE TABLE incident_logs
     status      incident_status NOT NULL,
     description text            NOT NULL,
     remarks     text,
+    created_by  bigint          NOT NULL REFERENCES users (id),
     created_at  timestamptz     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

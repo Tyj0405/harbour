@@ -20,5 +20,6 @@ CREATE TABLE task_logs
     status      task_status NOT NULL,
     description text        NOT NULL,
     remarks     text,
+    created_by  bigint      NOT NULL REFERENCES users (id),
     created_at  timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

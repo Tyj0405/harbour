@@ -18,8 +18,7 @@ CREATE TABLE roles
     id         bigserial PRIMARY KEY,
     name       text   NOT NULL,
     remarks    text,
-    created_by bigint NOT NULL REFERENCES users (id),
-    tenant_id  bigint NOT NULL REFERENCES tenants (id)
+    created_by bigint NOT NULL REFERENCES users (id)
 );
 
 CREATE TYPE policy_action AS ENUM ('allow', 'deny');
