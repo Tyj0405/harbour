@@ -27,3 +27,11 @@ CREATE TABLE vessel_navigation_status
            (channel_id IS NOT NULL)::integer +
            (berth_id IS NOT NULL)::integer <= 1)
 );
+
+--- For vessel type: container
+CREATE TABLE vessel_containers
+(
+    vessel_id    bigint NOT NULL REFERENCES vessels (id),
+    container_id bigint NOT NULL REFERENCES containers (id),
+    PRIMARY KEY (vessel_id, container_id)
+);
