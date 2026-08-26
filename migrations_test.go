@@ -32,6 +32,7 @@ func TestGooseMigration(t *testing.T) {
 		DbName:   "testdb",
 		Username: "postgres",
 		Password: "secret",
+		Schema:   "public",
 	}
 
 	t.Log("Opening connection")
@@ -55,7 +56,10 @@ func TestGooseMigration(t *testing.T) {
 	t.Logf("PostgreSQL version: %s", version)
 
 	t.Log("Starting migrations")
-	if err := Migrate(db); err != nil {
+	if err := Migrate(db, RootSchemaType); err != nil {
+		t.Fatalf("Migration failed.")
+	}
+	if err := Migrate(db, MultitenantSchemaType); err != nil {
 		t.Fatalf("Migration failed.")
 	}
 	t.Log("Migration completed")
