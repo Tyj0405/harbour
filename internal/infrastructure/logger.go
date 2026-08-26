@@ -1,7 +1,7 @@
 package infrastructure
 
 import (
-	"github.com/anchoranger/harbour/pkg/env"
+	"github.com/anchoranger/harbour/internal/env"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"

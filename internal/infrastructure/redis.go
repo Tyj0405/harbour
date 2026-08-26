@@ -3,7 +3,7 @@ package infrastructure
 import (
 	"fmt"
 
-	"github.com/anchoranger/harbour/pkg/env"
+	"github.com/anchoranger/harbour/internal/env"
 	"github.com/redis/go-redis/v9"
 )
 

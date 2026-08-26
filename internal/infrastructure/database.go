@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/anchoranger/harbour/pkg/env"
+	"github.com/anchoranger/harbour/internal/env"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

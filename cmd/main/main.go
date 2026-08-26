@@ -9,7 +9,7 @@ import (
 	"connectrpc.com/grpchealth"
 	"github.com/anchoranger/harbour"
 	"github.com/anchoranger/harbour/cmd/main/bootstrap"
-	"github.com/anchoranger/harbour/pkg/env"
+	"github.com/anchoranger/harbour/internal/env"
 	"github.com/redis/go-redis/v9"
 	"github.com/urfave/cli/v3"
 )

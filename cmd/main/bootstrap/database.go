@@ -3,8 +3,8 @@ package bootstrap
 import (
 	"context"
 
+	"github.com/anchoranger/harbour/internal/env"
 	"github.com/anchoranger/harbour/internal/infrastructure"
-	"github.com/anchoranger/harbour/pkg/env"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
