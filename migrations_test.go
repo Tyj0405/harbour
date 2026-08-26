@@ -56,7 +56,7 @@ func TestGooseMigration(t *testing.T) {
 
 	t.Log("Starting migrations")
 	if err := Migrate(db); err != nil {
-		t.Fatalf("Migration failed.")
+		t.Fatal(err)
 	}
 	t.Log("Migration completed")
 }
