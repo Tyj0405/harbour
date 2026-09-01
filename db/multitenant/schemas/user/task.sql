@@ -1,4 +1,4 @@
-CREATE TYPE task_status AS ENUM ('pending', 'ongoing', 'completed', 'not_completed');
+CREATE TYPE task_status AS ENUM ('pending', 'ongoing', 'completed', 'incomplete');
 
 CREATE TABLE tasks
 (
