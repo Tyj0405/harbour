@@ -577,9 +577,9 @@ create table incidents
         references wharfs,
     terminal_id bigint
         references terminals,
-    port_id     bigint                                not null,
+    port_id     bigint                                not null
+        references ports,
     created_by  bigint                                not null
-        references users
         references users,
     created_at  timestamptz default CURRENT_TIMESTAMP not null
 );
@@ -658,660 +658,134 @@ create table warehouse_cargos
 );
 
 -- +goose Down
-create type incident_status as enum ('open', 'investigating', 'resolving', 'resolved', 'not_planned');
+drop type incident_status;
 
-create type navigation_status as enum ('underway', 'docking', 'anchored', 'moored');
+drop type navigation_status;
 
-create type policy_action as enum ('allow', 'deny');
+drop type policy_action;
 
-create type task_status as enum ('pending', 'ongoing', 'completed', 'not_completed');
+drop type task_status;
 
-create type terminal_type as enum ('cargo', 'passenger');
+drop type terminal_type;
 
-create type vessel_type as enum ('container', 'tanker', 'breakbulk', 'bulk', 'reefer', 'roro', 'cruise');
+drop type vessel_type;
 
-create table addresses
-(
-    id           bigserial
-        primary key,
-    unit_no      text not null,
-    address1     text not null,
-    address2     text,
-    address3     text,
-    city         text not null,
-    state        text not null,
-    postcode     text not null,
-    country_code text not null,
-    coordinate   geometry
-);
+drop table authenticator_apps;
 
-create table companies
-(
-    id                bigserial
-        primary key,
-    name              text         not null,
-    registration_code text         not null,
-    email             varchar(254) not null,
-    phone_number      text         not null
-);
+drop table backup_codes;
 
-create table company_addresses
-(
-    company_id bigint not null
-        references companies,
-    address_id bigint not null
-        references addresses,
-    primary key (company_id, address_id)
-);
+drop table berth_supported_vessel_types;
 
-create table container_standardized_sizes
-(
-    id        bigserial
-        primary key,
-    width_ft  integer not null,
-    length_ft integer not null,
-    height_ft integer not null
-);
+drop table company_addresses;
 
-create table containers
-(
-    id      bigserial
-        primary key,
-    cin     char(11) not null,
-    size_id bigint   not null
-        references container_standardized_sizes
-);
+drop table company_profile_images;
 
-create table dashboard_components
-(
-    id          bigserial
-        primary key,
-    name        text not null,
-    description text not null
-);
+drop table container_cargos;
 
-create table ports
-(
-    id       bigserial
-        primary key,
-    name     text  not null,
-    callsign text  not null,
-    area     box2d not null
-);
+drop table container_yard_containers;
 
-create table anchorages
-(
-    id                    bigserial
-        primary key,
-    name                  text   not null,
-    identification        text   not null,
-    area                  box2d  not null,
-    maximum_length_m      integer,
-    maximum_draft_depth_m integer,
-    port_id               bigint not null
-        references ports
-);
+drop table container_yards;
 
-create table channels
-(
-    id                    bigserial
-        primary key,
-    name                  text   not null,
-    identification        text   not null,
-    area                  box2d  not null,
-    maximum_length_m      integer,
-    maximum_draft_depth_m integer,
-    port_id               bigint not null
-        references ports
-);
+drop table dashboard_layouts;
 
-create table resources
-(
-    id          bigserial
-        primary key,
-    name        text not null,
-    description text not null
-);
+drop table dashboard_components;
 
-create table resource_policies
-(
-    id          bigserial
-        primary key,
-    name        text   not null,
-    description text   not null,
-    resource_id bigint not null
-        references resources
-);
+drop table email_codes;
 
-create table shipping_labels
-(
-    id                  bigserial
-        primary key,
-    company_id          bigint      not null
-        references companies,
-    shipping_company_id bigint      not null
-        references companies,
-    remarks             text,
-    created_at          timestamptz not null
-);
+drop table email_passwords;
 
-create table shipping_routes
-(
-    shipping_label_id bigint  not null
-        references shipping_labels,
-    order_no          integer not null,
-    address_id        bigint  not null
-        references addresses,
-    callsign          text,
-    primary key (shipping_label_id, order_no)
-);
+drop table incident_log_images;
 
-create table terminals
-(
-    id      bigserial
-        primary key,
-    name    text          not null,
-    type    terminal_type not null,
-    area    box2d         not null,
-    port_id bigint        not null
-        references ports
-);
+drop table incident_logs;
 
-create table unit_of_measures
-(
-    id           bigserial
-        primary key,
-    abbreviation text not null,
-    description  text not null
-);
+drop table incidents;
 
-create table cargos
-(
-    id                 bigserial
-        primary key,
-    name               text    not null,
-    description        text    not null,
-    quantity           decimal not null,
-    unit_of_measure_id bigint  not null
-        references unit_of_measures,
-    unit_height_m      decimal not null,
-    unit_width_m       decimal not null,
-    unit_length_m      decimal not null
-);
+drop table liquid_tanks;
 
-create table container_cargos
-(
-    container_id bigint not null
-        references containers,
-    cargo_id     bigint not null
-        references cargos,
-    primary key (container_id, cargo_id)
-);
+drop table notification_dispatches;
 
-create table shipping_list_items
-(
-    id                bigint
-        primary key,
-    shipping_label_id bigint not null
-        references shipping_labels,
-    cargo_id          bigint not null
-        references cargos,
-    remarks           text,
-    unique (shipping_label_id, cargo_id)
-);
+drop table notifications;
 
-create table unit_of_measure_conversions
-(
-    id              bigserial
-        primary key,
-    convert_from_id bigint  not null
-        references unit_of_measures,
-    convert_into_id bigint  not null
-        references unit_of_measures,
-    factor          decimal not null
-        check (factor > 0),
-    unique (convert_from_id, convert_into_id)
-);
+drop table onloading_list_item_images;
 
-create table users
-(
-    id                  bigserial
-        primary key,
-    username            text                                  not null,
-    email               varchar(254)
-        unique,
-    phone_number        text
-        unique,
-    hashed_password     text,
-    two_factor_required boolean     default FALSE             not null,
-    created_at          timestamptz default CURRENT_TIMESTAMP not null
-);
+drop table onloading_list_items;
 
-create table authenticator_apps
-(
-    id      bigserial
-        primary key,
-    user_id bigint not null
-        unique
-        references users,
-    name    text   not null,
-    secret  text   not null
-);
+drop table onloading_labels;
 
-create table backup_codes
-(
-    id      bigserial
-        primary key,
-    user_id bigint not null
-        references users,
-    code    text   not null,
-    unique (user_id, code)
-);
+drop table port_default_dashboard_preferences;
 
-create table dashboard
-(
-    id         bigserial
-        primary key,
-    name       text   not null,
-    port_id    bigint not null
-        references ports,
-    created_by bigint not null
-        references users
-);
+drop table roles_policies;
 
-create table dashboard_layouts
-(
-    id           bigserial
-        primary key,
-    dashboard_id bigint not null
-        references dashboard,
-    component_id bigint not null
-        references dashboard_components,
-    title        text   not null,
-    data         json   not null
-);
+drop table resource_policies;
 
-create table email_codes
-(
-    id      bigserial
-        primary key,
-    user_id bigint not null
-        unique
-        references users
-);
+drop table resources;
 
-create table email_passwords
-(
-    id      bigserial
-        primary key,
-    user_id bigint not null
-        unique
-        references users
-);
+drop table roles;
 
-create table files
-(
-    id          bigserial
-        primary key,
-    filename    text    not null,
-    url         text    not null,
-    size_kb     integer not null,
-    mimetype    text    not null,
-    uploader_id bigint  not null
-        references users
-);
+drop table shipping_list_item_images;
 
-create table company_profile_images
-(
-    company_id bigint not null
-        references companies,
-    file_id    bigint not null
-        references files,
-    primary key (company_id, file_id)
-);
+drop table shipping_list_items;
 
-create table port_default_dashboard_preferences
-(
-    port_id      bigint not null
-        references ports,
-    dashboard_id bigint not null
-        references dashboard,
-    primary key (port_id, dashboard_id)
-);
+drop table shipping_routes;
 
-create table roles
-(
-    id         bigserial
-        primary key,
-    name       text   not null,
-    remarks    text,
-    created_by bigint not null
-        references users
-);
+drop table addresses;
 
-create table roles_policies
-(
-    role_id     bigint                                not null
-        references roles,
-    policy_id   bigint                                not null
-        references resource_policies,
-    sequence_no int                                   not null
-        check (sequence_no > 0),
-    action      policy_action                         not null,
-    created_by  bigint                                not null
-        references users,
-    created_at  timestamptz default CURRENT_TIMESTAMP not null,
-    primary key (role_id, policy_id, sequence_no)
-);
+drop table sms_codes;
 
-create table shipping_list_item_images
-(
-    shipping_list_item_id bigint not null
-        references shipping_list_items,
-    file_id               bigint not null
-        references files,
-    remarks               text,
-    primary key (shipping_list_item_id, file_id)
-);
+drop table task_logs;
 
-create table sms_codes
-(
-    id      bigserial
-        primary key,
-    user_id bigint not null
-        unique
-        references users
-);
+drop table tasks;
 
-create table tasks
-(
-    id          bigserial
-        primary key,
-    user_id     bigint                                not null
-        references users,
-    port_id     bigint                                not null
-        references ports,
-    name        text                                  not null,
-    description text                                  not null,
-    start_at    timestamptz,
-    end_at      timestamptz                           not null,
-    created_by  bigint                                not null
-        references users,
-    created_at  timestamptz default CURRENT_TIMESTAMP not null
-);
+drop table temporary_one_time_codes;
 
-create table task_logs
-(
-    id          bigserial
-        primary key,
-    task_id     bigint                                not null
-        references tasks,
-    status      task_status                           not null,
-    description text                                  not null,
-    remarks     text,
-    created_by  bigint                                not null
-        references users,
-    created_at  timestamptz default CURRENT_TIMESTAMP not null
-);
+drop table unit_of_measure_conversions;
 
-create table temporary_one_time_codes
-(
-    id        bigserial
-        primary key,
-    user_id   bigint      not null
-        references users,
-    code      text        not null,
-    expire_at timestamptz not null,
-    used      boolean default FALSE
-);
+drop table unloading_list_item_images;
 
-create table user_dashboard_preferences
-(
-    user_id      bigint not null
-        references users,
-    dashboard_id bigint not null
-        references dashboard,
-    primary key (user_id, dashboard_id)
-);
+drop table files;
 
-create table username_passwords
-(
-    id      bigserial
-        primary key,
-    user_id bigint not null
-        unique
-        references users
-);
+drop table unloading_list_items;
 
-create table vessels
-(
-    id               bigserial
-        primary key,
-    name             text        not null,
-    type             vessel_type not null,
-    imo              text,
-    mmsi             char(9),
-    callsign         text,
-    dwt              integer     not null,
-    owner_company_id bigint
-        references companies
-);
+drop table unloading_labels;
 
-create table onloading_labels
-(
-    id                bigserial
-        primary key,
-    shipping_label_id bigint      not null
-        references shipping_labels,
-    vessel_id         bigint      not null
-        references vessels,
-    remarks           text,
-    created_at        timestamptz not null
-);
+drop table shipping_labels;
 
-create table onloading_list_items
-(
-    id                 bigserial
-        primary key,
-    onloading_label_id bigint not null
-        references onloading_labels,
-    cargo_id           bigint not null
-        references cargos,
-    remarks            text,
-    unique (onloading_label_id, cargo_id)
-);
+drop table user_dashboard_preferences;
 
-create table onloading_list_item_images
-(
-    onloading_list_item_id bigint not null
-        references onloading_list_items,
-    file_id                bigint not null
-        references files,
-    remarks                text,
-    primary key (onloading_list_item_id, file_id)
-);
+drop table dashboard;
 
-create table unloading_labels
-(
-    id                bigserial
-        primary key,
-    shipping_label_id bigint      not null
-        references shipping_labels,
-    vessel_id         bigint      not null
-        references vessels,
-    remarks           text,
-    created_at        timestamptz not null
-);
+drop table username_passwords;
 
-create table unloading_list_items
-(
-    id                 bigserial
-        primary key,
-    unloading_label_id bigint not null
-        references unloading_labels,
-    cargo_id           bigint not null
-        references cargos,
-    remarks            text,
-    unique (unloading_label_id, cargo_id)
-);
+drop table users;
 
-create table unloading_list_item_images
-(
-    unloading_list_item_id bigint not null
-        references unloading_list_items,
-    file_id                bigint not null
-        references files,
-    remarks                text,
-    primary key (unloading_list_item_id, file_id)
-);
+drop table vessel_containers;
 
-create table vessel_containers
-(
-    vessel_id    bigint not null
-        references vessels,
-    container_id bigint not null
-        references containers,
-    primary key (vessel_id, container_id)
-);
+drop table containers;
 
-create table wharfs
-(
-    id             bigserial
-        primary key,
-    name           text   not null,
-    identification text   not null,
-    area           box2d  not null,
-    terminal_id    bigint not null
-        references terminals
-);
+drop table container_standardized_sizes;
 
-create table berths
-(
-    id             bigserial
-        primary key,
-    name           text    not null,
-    identification text    not null,
-    area           box2d   not null,
-    maximum_dwt    integer not null,
-    wharf_id       bigint  not null
-        references wharfs
-);
+drop table vessel_navigation_status;
 
-create table berth_supported_vessel_types
-(
-    berth_id    bigint      not null
-        references berths,
-    vessel_type vessel_type not null,
-    primary key (berth_id, vessel_type)
-);
+drop table anchorages;
 
-create table container_yards
-(
-    id       bigserial
-        primary key,
-    name     text   not null,
-    area     box2d  not null,
-    wharf_id bigint not null
-        references wharfs
-);
+drop table berths;
 
-create table container_yard_containers
-(
-    container_yard_id bigint                                not null
-        references container_yards,
-    container_id      bigint                                not null
-        references containers,
-    entered_at        timestamptz default CURRENT_TIMESTAMP not null,
-    primary key (container_yard_id, container_id)
-);
+drop table channels;
 
-create table incidents
-(
-    id          bigserial
-        primary key,
-    description text                                  not null,
-    berth_id    bigint
-        references berths,
-    wharf_id    bigint
-        references wharfs,
-    terminal_id bigint
-        references terminals,
-    port_id     bigint                                not null,
-    created_by  bigint                                not null
-        references users
-        references users,
-    created_at  timestamptz default CURRENT_TIMESTAMP not null
-);
+drop table vessels;
 
-create table incident_logs
-(
-    id          bigserial
-        primary key,
-    incident_id bigint                                not null
-        references incidents,
-    status      incident_status                       not null,
-    description text                                  not null,
-    remarks     text,
-    created_by  bigint                                not null
-        references users,
-    created_at  timestamptz default CURRENT_TIMESTAMP not null
-);
+drop table companies;
 
-create table incident_log_images
-(
-    incident_log_id bigint not null
-        references incident_logs,
-    file_id         bigint not null
-        references files,
-    remarks         text,
-    primary key (incident_log_id, file_id)
-);
+drop table warehouse_cargos;
 
-create table liquid_tanks
-(
-    id               bigserial
-        primary key,
-    name             text    not null,
-    area             box2d   not null,
-    maximum_volume_l integer not null,
-    wharf_id         bigint  not null
-        references wharfs
-);
+drop table cargos;
 
-create table vessel_navigation_status
-(
-    vessel_id    bigint
-        primary key
-        references vessels,
-    coordinate   geometry          not null,
-    status       navigation_status not null,
-    anchorage_id bigint
-        references anchorages,
-    channel_id   bigint
-        references channels,
-    berth_id     bigint
-        references berths,
-    check ((anchorage_id IS NOT NULL)::integer +
-           (channel_id IS NOT NULL)::integer +
-           (berth_id IS NOT NULL)::integer <= 1)
-);
+drop table unit_of_measures;
 
-create table warehouses
-(
-    id       bigserial
-        primary key,
-    name     text   not null,
-    area     box2d  not null,
-    wharf_id bigint not null
-        references wharfs
-);
+drop table warehouses;
 
-create table warehouse_cargos
-(
-    warehouse_id bigint                                not null
-        references warehouses,
-    cargo_id     bigint                                not null
-        references cargos,
-    entered_at   timestamptz default CURRENT_TIMESTAMP not null,
-    primary key (warehouse_id, cargo_id)
-);
+drop table wharfs;
+
+drop table terminals;
+
+drop table ports;
