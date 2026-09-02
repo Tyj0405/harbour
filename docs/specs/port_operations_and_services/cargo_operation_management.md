@@ -23,7 +23,7 @@ usecase-beta
     end
     
     shipper --- register_shipping_request
-    register_shipping_request ..> : extend register_cargo
+    register_shipping_request ..> : include register_cargo
     shipper --- update_cargo_info
     admin --|> shipper
     admin --- view_historical_cargo
