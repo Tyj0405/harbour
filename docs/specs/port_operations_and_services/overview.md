@@ -9,7 +9,7 @@ usecase-beta
         daily_task_management("Daily Task Management")
         incident_report("Incident Report Management")
         notification_management("Notification Management")
-        operational_dashboard("Operational Dashboard")
+        operational_dashboard("Operational Dashboard Management")
     end
     
     shipper -- cargo_operation_management
