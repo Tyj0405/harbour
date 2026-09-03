@@ -78,10 +78,10 @@ swimlane-beta TD
 
 ```mermaid
 ---
-title:  Sequence Diagram
+title: Create Operational Notification Sequence Diagram
 ---
 sequenceDiagram
-    actor staff as Port Staff
+    actor staff as Administrator
     participant ui as :NotificationUI
     participant control as :NotificationControl
     participant role@{ "type" : "database" } as :Role
