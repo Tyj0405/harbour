@@ -56,6 +56,9 @@ usecase-beta
 ```mermaid
 ---
 title: Assign Tasks Activity Diagram
+config:
+  theme: redux
+  look: neo
 ---
 swimlane-beta TD
     subgraph Administrator

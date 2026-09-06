@@ -38,6 +38,9 @@ usecase-beta
 ```mermaid
 ---
 title: Create Operational Notification Activity Diagram
+config:
+  theme: redux
+  look: neo
 ---
 swimlane-beta TD
     subgraph Administrator

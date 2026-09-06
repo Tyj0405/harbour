@@ -52,6 +52,9 @@ usecase-beta
 ```mermaid
 ---
 title: Customize Dashboard Layout Activity Diagram
+config:
+  theme: redux
+  look: neo
 ---
 swimlane-beta TD
     subgraph User
