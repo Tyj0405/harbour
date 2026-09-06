@@ -75,6 +75,7 @@ swimlane-beta TD
     
     start --> edit
     edit -->|"View dashboard"| load_dashboard
+    edit ~~~ dashboard
     dashboard -.-> load_dashboard
     load_dashboard -->|"Edit dashboard"| make_component_changes
     make_component_changes --> finish

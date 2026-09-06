@@ -84,6 +84,7 @@ swimlane-beta TD
     start --> collect_info
     collect_info --> search_cargo
     search_cargo -->|searching_cargo| show_cargo
+    search_cargo ~~~ cargo
     cargo -.-> show_cargo
     show_cargo -->|Choose cargo| select_status
     select_status --> has_image

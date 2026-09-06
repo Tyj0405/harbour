@@ -68,6 +68,7 @@ swimlane-beta TD
     start --> collect_info
     collect_info --> search_incident
     search_incident -->|searching_incident| show_incident
+    search_incident ~~~ incident
     incident -.-> show_incident
     show_incident -->|Choose incident| select_status
     select_status --> has_image

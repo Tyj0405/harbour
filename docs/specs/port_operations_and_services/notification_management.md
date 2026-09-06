@@ -62,6 +62,7 @@ swimlane-beta TD
     
     start --> enter_notification
     enter_notification --> view_role_policy
+    view_role_policy ~~~ role
     role -.-> get_role_policy
     view_role_policy -->|"Get available roles"| get_role_policy
     get_role_policy -->|"Show roles"| select_role
@@ -71,8 +72,10 @@ swimlane-beta TD
     schedule_notification --> confirm
     confirm --> create_notification
     create_notification -.-> notification
+    notification ~~~ dispatch_notification
     create_notification --> dispatch_notification
     dispatch_notification -.-> notification_dispatch
+    notification_dispatch ~~~ done
     dispatch_notification --> done
 ```
 
