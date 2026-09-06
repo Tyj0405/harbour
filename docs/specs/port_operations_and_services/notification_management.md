@@ -38,6 +38,9 @@ usecase-beta
 ```mermaid
 ---
 title: Create Operational Notification Activity Diagram
+config:
+  theme: redux
+  look: neo
 ---
 swimlane-beta TD
     subgraph Administrator
@@ -62,6 +65,7 @@ swimlane-beta TD
     
     start --> enter_notification
     enter_notification --> view_role_policy
+    view_role_policy ~~~ role
     role -.-> get_role_policy
     view_role_policy -->|"Get available roles"| get_role_policy
     get_role_policy -->|"Show roles"| select_role
@@ -71,17 +75,19 @@ swimlane-beta TD
     schedule_notification --> confirm
     confirm --> create_notification
     create_notification -.-> notification
+    notification ~~~ dispatch_notification
     create_notification --> dispatch_notification
     dispatch_notification -.-> notification_dispatch
+    notification_dispatch ~~~ done
     dispatch_notification --> done
 ```
 
 ```mermaid
 ---
-title:  Sequence Diagram
+title: Create Operational Notification Sequence Diagram
 ---
 sequenceDiagram
-    actor staff as Port Staff
+    actor staff as Administrator
     participant ui as :NotificationUI
     participant control as :NotificationControl
     participant role@{ "type" : "database" } as :Role

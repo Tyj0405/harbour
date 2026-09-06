@@ -52,6 +52,9 @@ usecase-beta
 ```mermaid
 ---
 title: Customize Dashboard Layout Activity Diagram
+config:
+  theme: redux
+  look: neo
 ---
 swimlane-beta TD
     subgraph User
@@ -75,6 +78,7 @@ swimlane-beta TD
     
     start --> edit
     edit -->|"View dashboard"| load_dashboard
+    edit ~~~ dashboard
     dashboard -.-> load_dashboard
     load_dashboard -->|"Edit dashboard"| make_component_changes
     make_component_changes --> finish

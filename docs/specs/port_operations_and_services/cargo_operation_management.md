@@ -23,7 +23,7 @@ usecase-beta
     end
     
     shipper --- register_shipping_request
-    register_shipping_request ..> : extend register_cargo
+    register_shipping_request ..> : include register_cargo
     shipper --- update_cargo_info
     admin --|> shipper
     admin --- view_historical_cargo
@@ -58,6 +58,9 @@ usecase-beta
 ```mermaid
 ---
 title: Update Cargo Status Activity Diagram
+config:
+  theme: redux
+  look: neo
 ---
 swimlane-beta TD
     subgraph Port Staff
@@ -83,7 +86,8 @@ swimlane-beta TD
     
     start --> collect_info
     collect_info --> search_cargo
-    search_cargo -->|searching_cargo| show_cargo
+    search_cargo -->|Search cargo| show_cargo
+    search_cargo ~~~ cargo
     cargo -.-> show_cargo
     show_cargo -->|Choose cargo| select_status
     select_status --> has_image

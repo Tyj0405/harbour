@@ -56,6 +56,9 @@ usecase-beta
 ```mermaid
 ---
 title: Assign Tasks Activity Diagram
+config:
+  theme: redux
+  look: neo
 ---
 swimlane-beta TD
     subgraph Administrator
@@ -89,6 +92,7 @@ swimlane-beta TD
     select_staffs --> confirm
     confirm -->|Submit details| assign_tasks
     assign_tasks -.-> tasks_update
+    tasks_update ~~~ record_assignment
     assign_tasks --> record_assignment
     record_assignment -.-> tasks_log
     record_assignment -->|Updated task| review
