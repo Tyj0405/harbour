@@ -13,7 +13,35 @@ import (
 )
 
 func (s *IncidentService) GetIncident(ctx context.Context, incidentID int64) (*incidentv1.IncidentDetails, error) {
-	return getIncidentDetails(ctx, s.Db, incidentID)
+	queries := dbsqlc.New(s.Db)
+	incident, err := queries.GetIncidentSummary(ctx, incidentID)
+	if err != nil {
+		return nil, err
+	}
+	logs, err := queries.GetIncidentLog(ctx, incidentID)
+	if err != nil {
+		return nil, err
+	}
+
+	return incidentv1.IncidentDetails{
+		Incident: incidentv1.Incident{
+			Id:          incident.Incident.ID,
+			Description: incident.Incident.Description,
+			Port: commonv1.LocationReference{
+				Id:   incident.Port.ID,
+				Name: incident.Port.Name,
+			},
+			SpecificLocation: nil,
+			CreatedBy: commonv1.UserReference{
+				Id:       incident.User.ID,
+				Username: incident.User.Username,
+			},
+			CreatedAt:incident.Incident.CreatedAt,
+			LatestStatus:  0,
+			EvidenceCount: ,
+		},nil
+	}
+
 }
 
 func getIncidentDetails(ctx context.Context, db dbsqlc.DBTX, incidentID int64) (*incidentv1.IncidentDetails, error) {
