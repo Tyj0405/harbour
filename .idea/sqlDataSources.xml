@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DdlMappings">
+    <mapping uuid="8da18b90-ca36-4845-907a-2fb6db772d67" name="DDL Mapping">
+      <data-sources db="1ca111aa-756b-4e7c-b280-572ad7c4d371" ddl="d4afc53c-caf0-4a65-8d41-05d1be2071cf" />
+      <scope>
+        <node kind="database" qname="harbour" />
+      </scope>
+    </mapping>
+  </component>
+  <component name="SqlDataSourceStorage">
+    <option name="dataSources">
+      <list>
+        <State>
+          <option name="id" value="d4afc53c-caf0-4a65-8d41-05d1be2071cf" />
+          <option name="name" value="Schema DDL" />
+          <option name="dbmsName" value="POSTGRES" />
+          <option name="urls">
+            <array>
+              <option value="file://$PROJECT_DIR$/db" />
+            </array>
+          </option>
+          <option name="outPath" value="$PROJECT_DIR$/db" />
+          <option name="outLayout" value="File per object by schema.groovy" />
+        </State>
+        <State>
+          <option name="id" value="b16a7782-8d16-497a-86f2-223e8decfe0d" />
+          <option name="name" value="Migration DDL" />
+          <option name="dbmsName" value="POSTGRES" />
+          <option name="urls">
+              <option value="file://$PROJECT_DIR$/internal/infrastructure/database/migrate/schema" />
+          </option>
+          <option name="outPath" value="$PROJECT_DIR$/internal/infrastructure/database/migrate/schema" />
+          <option name="outLayout" value="File per object by schema.groovy" />
+        </State>
+      </list>
+    </option>
+  </component>
+</project>
