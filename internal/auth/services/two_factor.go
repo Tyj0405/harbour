@@ -8,18 +8,12 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/anchoranger/harbour/gen/dbsqlc"
+	dbsqlc "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
-	"github.com/anchoranger/harbour/internal/infrastructure/database"
 	"github.com/jackc/pgx/v5"
 )
 
-type TwoFactorService struct {
-	Db *database.Pool
-	// SMS service
-}
-
-func (s *TwoFactorService) generateSixDigitCode() (string, error) {
+func generateSixDigitCode() (string, error) {
 	code, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	if err != nil {
 		return "", err
@@ -27,7 +21,7 @@ func (s *TwoFactorService) generateSixDigitCode() (string, error) {
 	return fmt.Sprintf("%06d", code), nil
 }
 
-func (s *TwoFactorService) SendSmsCode(ctx context.Context, phoneNumber string) error {
+func (s *AuthService) SendSmsCode(ctx context.Context, phoneNumber string) error {
 	queries := dbsqlc.New(s.Db)
 
 	user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
@@ -35,7 +29,7 @@ func (s *TwoFactorService) SendSmsCode(ctx context.Context, phoneNumber string) 
 		return nil
 	}
 
-	code, err := s.generateSixDigitCode()
+	code, err := generateSixDigitCode()
 	if err != nil {
 		return err
 	}
@@ -50,7 +44,7 @@ func (s *TwoFactorService) SendSmsCode(ctx context.Context, phoneNumber string) 
 	return nil
 }
 
-func (s *TwoFactorService) SendEmailCode(ctx context.Context, email string) error {
+func (s *AuthService) SendEmailCode(ctx context.Context, email string) error {
 	queries := dbsqlc.New(s.Db)
 
 	user, err := queries.GetUserByEmail(ctx, &email)
@@ -58,7 +52,7 @@ func (s *TwoFactorService) SendEmailCode(ctx context.Context, email string) erro
 		return nil
 	}
 
-	code, err := s.generateSixDigitCode()
+	code, err := generateSixDigitCode()
 	if err != nil {
 		return err
 	}
@@ -73,7 +67,7 @@ func (s *TwoFactorService) SendEmailCode(ctx context.Context, email string) erro
 	return nil
 }
 
-func (s *TwoFactorService) GetTwoFactorMethods(ctx context.Context, userID int64) (*authv1.GetTwoFactorResponse, error) {
+func (s *AuthService) GetTwoFactorMethods(ctx context.Context, userID int64) (*authv1.GetTwoFactorResponse, error) {
 	queries := dbsqlc.New(s.Db)
 
 	authMethods, err := queries.GetUserAuthenticationMethods(ctx, userID)

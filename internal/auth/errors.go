@@ -1,7 +1,11 @@
 package auth
 
+import (
+	"github.com/anchoranger/harbour/internal/infrastructure/auth"
+)
+
 type AuthenticationTwoFactorRequiredErr struct {
-	Context TwoFactorContext
+	Context auth.TwoFactorContext
 }
 
 func (e *AuthenticationTwoFactorRequiredErr) Error() string {
@@ -21,7 +25,7 @@ func (e *AuthenticationRepeatedMethodErr) Error() string {
 }
 
 type AuthenticationMismatchedTwoFactorContext struct {
-	NewContext TwoFactorContext
+	NewContext auth.TwoFactorContext
 }
 
 func (e *AuthenticationMismatchedTwoFactorContext) Error() string {

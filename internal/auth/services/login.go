@@ -6,20 +6,16 @@ import (
 	"time"
 
 	"github.com/alexedwards/argon2id"
-	"github.com/anchoranger/harbour/gen/dbsqlc"
+	dbsqlc "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/anchoranger/harbour/internal/auth"
-	"github.com/anchoranger/harbour/internal/infrastructure/database"
+	auth2 "github.com/anchoranger/harbour/internal/infrastructure/auth"
 	"github.com/jackc/pgx/v5"
 	"github.com/pquerna/otp/totp"
 )
 
-type LoginService struct {
-	Db *database.Pool
-}
-
-func (s *LoginService) LoginWithEmailPassword(ctx context.Context, twoFactorContext *auth.TwoFactorContext, credentials *authv1.LoginRequest_EmailPasswordLogin) (*auth.UserAuthContext, error) {
-	const authMethod = auth.AuthenticationMethodEmail
+func (s *AuthService) LoginWithEmailPassword(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_EmailPasswordLogin) (*auth2.UserAuthContext, error) {
+	const authMethod = auth2.AuthenticationMethodEmail
 
 	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
 		return nil, &auth.AuthenticationRepeatedMethodErr{}
@@ -52,19 +48,19 @@ func (s *LoginService) LoginWithEmailPassword(ctx context.Context, twoFactorCont
 
 	if user.TwoFactorRequired {
 		if twoFactorContext == nil {
-			return nil, &auth.AuthenticationTwoFactorRequiredErr{Context: auth.TwoFactorContext{UserID: user.ID, Method: authMethod}}
+			return nil, &auth.AuthenticationTwoFactorRequiredErr{Context: auth2.TwoFactorContext{UserID: user.ID, Method: authMethod}}
 		}
 
 		if twoFactorContext.UserID != user.ID {
-			return nil, &auth.AuthenticationMismatchedTwoFactorContext{NewContext: auth.TwoFactorContext{UserID: user.ID, Method: authMethod}}
+			return nil, &auth.AuthenticationMismatchedTwoFactorContext{NewContext: auth2.TwoFactorContext{UserID: user.ID, Method: authMethod}}
 		}
 	}
 
-	return &auth.UserAuthContext{UserID: user.ID}, nil
+	return &auth2.UserAuthContext{UserID: user.ID}, nil
 }
 
-func (s *LoginService) LoginWithTenantUsername(ctx context.Context, twoFactorContext *auth.TwoFactorContext, credentials *authv1.LoginRequest_TenantUsernamePasswordLogin) (*auth.UserAuthContext, error) {
-	const authMethod = auth.AuthenticationMethodTenant
+func (s *AuthService) LoginWithTenantUsername(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_TenantUsernamePasswordLogin) (*auth2.UserAuthContext, error) {
+	const authMethod = auth2.AuthenticationMethodTenant
 
 	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
 		return nil, &auth.AuthenticationRepeatedMethodErr{}
@@ -97,19 +93,19 @@ func (s *LoginService) LoginWithTenantUsername(ctx context.Context, twoFactorCon
 
 	if user.TwoFactorRequired {
 		if twoFactorContext == nil {
-			return nil, &auth.AuthenticationTwoFactorRequiredErr{Context: auth.TwoFactorContext{UserID: user.ID, Method: authMethod}}
+			return nil, &auth.AuthenticationTwoFactorRequiredErr{Context: auth2.TwoFactorContext{UserID: user.ID, Method: authMethod}}
 		}
 
 		if twoFactorContext.UserID != user.ID {
-			return nil, &auth.AuthenticationMismatchedTwoFactorContext{NewContext: auth.TwoFactorContext{UserID: user.ID, Method: authMethod}}
+			return nil, &auth.AuthenticationMismatchedTwoFactorContext{NewContext: auth2.TwoFactorContext{UserID: user.ID, Method: authMethod}}
 		}
 	}
 
-	return &auth.UserAuthContext{UserID: user.ID}, nil
+	return &auth2.UserAuthContext{UserID: user.ID}, nil
 }
 
-func (s *LoginService) LoginWithSmsCode(ctx context.Context, twoFactorContext *auth.TwoFactorContext, credentials *authv1.LoginRequest_SMSCodeLogin) (*auth.UserAuthContext, error) {
-	const authMethod = auth.AuthenticationMethodSmsCode
+func (s *AuthService) LoginWithSmsCode(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_SMSCodeLogin) (*auth2.UserAuthContext, error) {
+	const authMethod = auth2.AuthenticationMethodSmsCode
 
 	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
 		return nil, &auth.AuthenticationRepeatedMethodErr{}
@@ -135,11 +131,11 @@ func (s *LoginService) LoginWithSmsCode(ctx context.Context, twoFactorContext *a
 		return nil, &auth.AuthenticationFailedErr{}
 	}
 
-	return &auth.UserAuthContext{UserID: user.ID}, nil
+	return &auth2.UserAuthContext{UserID: user.ID}, nil
 }
 
-func (s *LoginService) LoginWithEmailCode(ctx context.Context, twoFactorContext *auth.TwoFactorContext, credentials *authv1.LoginRequest_EmailCodeLogin) (*auth.UserAuthContext, error) {
-	const authMethod = auth.AuthenticationMethodEmailCode
+func (s *AuthService) LoginWithEmailCode(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_EmailCodeLogin) (*auth2.UserAuthContext, error) {
+	const authMethod = auth2.AuthenticationMethodEmailCode
 
 	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
 		return nil, &auth.AuthenticationRepeatedMethodErr{}
@@ -165,11 +161,11 @@ func (s *LoginService) LoginWithEmailCode(ctx context.Context, twoFactorContext 
 		return nil, &auth.AuthenticationFailedErr{}
 	}
 
-	return &auth.UserAuthContext{UserID: user.ID}, nil
+	return &auth2.UserAuthContext{UserID: user.ID}, nil
 }
 
-func (s *LoginService) AuthenticateWithAuthenticatorApp(ctx context.Context, twoFactorContext *auth.TwoFactorContext, credentials *authv1.LoginRequest_AuthenticatorAppLogin) (*auth.UserAuthContext, error) {
-	const authMethod = auth.AuthenticationMethodAuthenticatorApp
+func (s *AuthService) AuthenticateWithAuthenticatorApp(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_AuthenticatorAppLogin) (*auth2.UserAuthContext, error) {
+	const authMethod = auth2.AuthenticationMethodAuthenticatorApp
 
 	if twoFactorContext == nil {
 		return nil, &auth.AuthenticationFailedErr{}
@@ -190,14 +186,14 @@ func (s *LoginService) AuthenticateWithAuthenticatorApp(ctx context.Context, two
 		return nil, &auth.AuthenticationFailedErr{}
 	}
 
-	return &auth.UserAuthContext{UserID: twoFactorContext.UserID}, nil
+	return &auth2.UserAuthContext{UserID: twoFactorContext.UserID}, nil
 }
 
-func (s *LoginService) AuthenticateWithSingleUseCode(ctx context.Context, twoFactorContext *auth.TwoFactorContext, credentials *authv1.LoginRequest_SingeUseCodeLogin) (*auth.UserAuthContext, error) {
+func (s *AuthService) AuthenticateWithSingleUseCode(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_SingeUseCodeLogin) (*auth2.UserAuthContext, error) {
 	if twoFactorContext == nil {
 		return nil, &auth.AuthenticationFailedErr{}
 	}
-	if twoFactorContext.Method == auth.AuthenticationMethodSingleUseCode {
+	if twoFactorContext.Method == auth2.AuthenticationMethodSingleUseCode {
 		return nil, &auth.AuthenticationRepeatedMethodErr{}
 	}
 
@@ -211,10 +207,10 @@ func (s *LoginService) AuthenticateWithSingleUseCode(ctx context.Context, twoFac
 		return nil, &auth.AuthenticationFailedErr{}
 	}
 
-	return &auth.UserAuthContext{UserID: twoFactorContext.UserID}, nil
+	return &auth2.UserAuthContext{UserID: twoFactorContext.UserID}, nil
 }
 
-func (s *LoginService) Logout(_ context.Context, _ *auth.UserAuthContext) error {
+func (s *AuthService) Logout(_ context.Context, _ *auth2.UserAuthContext) error {
 	// for future use when action is done after log out like clearing session or logging
 	return nil
 }
