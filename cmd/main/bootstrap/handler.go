@@ -21,11 +21,5 @@ func GetHandler(_ context.Context, logger *otelzap.Logger, pool *database.Pool, 
 		panic("redis is nil")
 	}
 
-	sessionManager := infrastructure.GetSessionManager(redis)
-
-	mux := http.NewServeMux()
-	infrastructure.RegisterHandlers(mux, pool, sessionManager)
-
-	// TODO: add otel middleware to handler
-	return sessionManager.LoadAndSave(mux)
+	return infrastructure.NewHandler(pool, logger, redis)
 }
