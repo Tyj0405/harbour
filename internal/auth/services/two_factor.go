@@ -10,11 +10,12 @@ import (
 
 	"github.com/anchoranger/harbour/gen/dbsqlc"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
+	"github.com/anchoranger/harbour/internal/infrastructure/database"
 	"github.com/jackc/pgx/v5"
 )
 
 type TwoFactorService struct {
-	Db dbsqlc.DBTX
+	Db *database.Pool
 	// SMS service
 }
 

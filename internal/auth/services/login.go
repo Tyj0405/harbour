@@ -9,12 +9,13 @@ import (
 	"github.com/anchoranger/harbour/gen/dbsqlc"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/anchoranger/harbour/internal/auth"
+	"github.com/anchoranger/harbour/internal/infrastructure/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/pquerna/otp/totp"
 )
 
 type LoginService struct {
-	Db dbsqlc.DBTX
+	Db *database.Pool
 }
 
 func (s *LoginService) LoginWithEmailPassword(ctx context.Context, twoFactorContext *auth.TwoFactorContext, credentials *authv1.LoginRequest_EmailPasswordLogin) (*auth.UserAuthContext, error) {

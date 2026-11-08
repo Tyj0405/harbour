@@ -4,15 +4,18 @@ import (
 	"context"
 
 	"github.com/anchoranger/harbour/internal/env"
-	"github.com/anchoranger/harbour/internal/infrastructure/db"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/anchoranger/harbour/internal/infrastructure/database"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
-func GetDatabase(ctx context.Context, logger *otelzap.Logger, conf env.DatabaseConfig) *pgxpool.Pool {
+func GetDatabase(ctx context.Context, logger *otelzap.Logger, conf env.DatabaseConfig) *database.Pool {
 	if logger == nil {
 		panic("logger is nil")
 	}
-	pool := db.GetPostgresDatabase(ctx, conf)
+
+	pool, err := database.New(ctx, conf)
+	if err != nil {
+		panic("Database cant be opened.")
+	}
 	return pool
 }
