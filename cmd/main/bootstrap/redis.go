@@ -9,12 +9,9 @@ import (
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
-func GetRedis(_ context.Context, logger *otelzap.Logger, config *env.RedisConfig) *redis.Client {
+func GetRedis(_ context.Context, logger *otelzap.Logger, config env.RedisConfig) *redis.Client {
 	if logger == nil {
 		panic("logger is nil")
-	}
-	if config == nil {
-		panic("redis config is nil")
 	}
 
 	return infrastructure.GetRedis(config)

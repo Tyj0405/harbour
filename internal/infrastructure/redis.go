@@ -7,7 +7,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-func GetRedis(redisConfig *env.RedisConfig) *redis.Client {
+func GetRedis(redisConfig env.RedisConfig) *redis.Client {
 	dsn := fmt.Sprintf(
 		"redis://%s:%d",
 		redisConfig.Host, redisConfig.Port,

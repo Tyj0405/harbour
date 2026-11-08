@@ -14,11 +14,7 @@ type ObservabilityResults struct {
 	MeterShutdownHandler  func(context.Context) error
 }
 
-func GetObservability(_ context.Context, conf *env.ObservabilityConfig) ObservabilityResults {
-	if conf == nil {
-		panic("observability config is nil")
-	}
-
+func GetObservability(_ context.Context, conf env.ObservabilityConfig) ObservabilityResults {
 	resp := ObservabilityResults{
 		Logger: infrastructure.InitLogger(conf.LogLevel),
 	}

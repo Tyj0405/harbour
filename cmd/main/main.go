@@ -73,16 +73,16 @@ func main() {
 
 					conf := env.LoadGlobalConfig()
 
-					observability := bootstrap.GetObservability(ctx, &conf.Observability)
+					observability := bootstrap.GetObservability(ctx, conf.Observability)
 					logger := observability.Logger
 
-					pool := bootstrap.GetDatabase(ctx, logger, &conf.Database)
+					pool := bootstrap.GetDatabase(ctx, logger, conf.Database)
 					defer pool.Close()
 
-					redisClient := bootstrap.GetRedis(ctx, logger, &conf.Redis)
+					redisClient := bootstrap.GetRedis(ctx, logger, conf.Redis)
 					defer func(redis *redis.Client) { _ = redis.Close() }(redisClient)
 
-					handler := bootstrap.GetHandler(ctx, logger, pool, redisClient, &conf)
+					handler := bootstrap.GetHandler(ctx, logger, pool, redisClient)
 
 					p := new(http.Protocols)
 					p.SetHTTP1(true)

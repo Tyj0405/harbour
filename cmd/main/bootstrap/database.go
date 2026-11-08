@@ -9,12 +9,9 @@ import (
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
-func GetDatabase(ctx context.Context, logger *otelzap.Logger, conf *env.DatabaseConfig) *pgxpool.Pool {
+func GetDatabase(ctx context.Context, logger *otelzap.Logger, conf env.DatabaseConfig) *pgxpool.Pool {
 	if logger == nil {
 		panic("logger is nil")
-	}
-	if conf == nil {
-		panic("database config is nil")
 	}
 	pool := db.GetPostgresDatabase(ctx, conf)
 	return pool

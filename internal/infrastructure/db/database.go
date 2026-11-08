@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func GetPostgresDatabase(ctx context.Context, dbConfig *env.DatabaseConfig) *pgxpool.Pool {
+func GetPostgresDatabase(ctx context.Context, dbConfig env.DatabaseConfig) *pgxpool.Pool {
 	pool, err := pgxpool.New(ctx, dbConfig.AsPostgresDsn())
 	if err != nil {
 		panic(err)
