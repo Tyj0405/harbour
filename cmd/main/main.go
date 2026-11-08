@@ -30,16 +30,10 @@ func main() {
 				Action: func(ctx context.Context, cmd *cli.Command) error {
 					conf := env.LoadGlobalConfig()
 
-					root := bootstrap.GetRootMigrator(conf.Database)
-					if err := root.Up(); err != nil {
-						return err
-					}
+					bootstrap.RunRootMigration(conf.Database)
 
 					for _, schema := range cmd.StringSlice("tenant") {
-						tenant := bootstrap.GetTenantMigrator(conf.Database, schema)
-						if err := tenant.Up(); err != nil {
-							return err
-						}
+						bootstrap.RunTenantMigration(conf.Database, schema)
 					}
 
 					return nil
@@ -69,6 +63,8 @@ func main() {
 
 					redisClient := bootstrap.GetRedis(ctx, logger, conf.Redis)
 					defer func(redis *redis.Client) { _ = redis.Close() }(redisClient)
+
+					bootstrap.RunRootMigration(conf.Database)
 
 					handler := bootstrap.GetHandler(ctx, logger, pool, redisClient)
 
