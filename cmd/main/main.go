@@ -7,7 +7,6 @@ import (
 	"os"
 
 	"connectrpc.com/grpchealth"
-	"github.com/anchoranger/harbour"
 	"github.com/anchoranger/harbour/cmd/main/bootstrap"
 	"github.com/anchoranger/harbour/internal/env"
 	"github.com/redis/go-redis/v9"
@@ -23,38 +22,27 @@ func main() {
 				Name:  "seed",
 				Usage: "Run the database migration and seeding",
 				Flags: []cli.Flag{
-					&cli.StringFlag{
-						Name:  "host",
-						Value: "localhost",
-					},
-					&cli.IntFlag{
-						Name:  "port",
-						Value: 5432,
-					},
-					&cli.StringFlag{
-						Name: "name",
-					},
-					&cli.StringFlag{
-						Name: "username",
-					},
-					&cli.StringFlag{
-						Name: "password",
+					&cli.StringSliceFlag{
+						Name:  "tenant",
+						Usage: "Tenant schema to initialize.",
 					},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
-					dbArgs := harbour.DatabaseArgs{
-						Host:     cmd.String("host"),
-						Port:     cmd.Int("port"),
-						DbName:   cmd.String("name"),
-						Username: cmd.String("username"),
-						Password: cmd.String("password"),
-					}
-					db, err := dbArgs.Open()
-					if err != nil {
+					conf := env.LoadGlobalConfig()
+
+					root := bootstrap.GetRootMigrator(conf.Database)
+					if err := root.Up(); err != nil {
 						return err
 					}
 
-					return harbour.Migrate(db)
+					for _, schema := range cmd.StringSlice("tenant") {
+						tenant := bootstrap.GetTenantMigrator(conf.Database, schema)
+						if err := tenant.Up(); err != nil {
+							return err
+						}
+					}
+
+					return nil
 				},
 			},
 			{

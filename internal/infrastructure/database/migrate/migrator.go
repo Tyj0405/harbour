@@ -1,0 +1,137 @@
+package migrate
+
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"github.com/anchoranger/harbour/internal/env"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+)
+
+type SchemaType string
+
+const (
+	rootSchema        SchemaType = "root"
+	multitenantSchema SchemaType = "multitenant"
+)
+
+type Migrator interface {
+	// Up runs all available up migrations.
+	Up() error
+
+	// Down runs all down migrations.
+	Down() error
+
+	// Version returns the current migration version.
+	Version() error
+
+	// Close releases resources held by the DB connection.
+	Close() error
+}
+
+type RootMigrator struct {
+	db *sql.DB
+}
+
+type TenantMigrator struct {
+	db *sql.DB
+}
+
+func open(dbConfig env.DatabaseConfig, schema string) (*sql.DB, error) {
+	return sql.Open("pgx", dbConfig.AsPostgresDsn()+" search_path="+schema)
+}
+
+func up(db *sql.DB, schema SchemaType) error {
+	if db == nil {
+		return errors.New("db is nil")
+	}
+
+	goose.SetBaseFS(SchemaFS)
+
+	if err := goose.SetDialect("postgres"); err != nil {
+		return err
+	}
+
+	return goose.Up(db, fmt.Sprintf("schema/%s", schema))
+}
+
+func down(db *sql.DB, schema SchemaType) error {
+	if db == nil {
+		return errors.New("db is nil")
+	}
+
+	goose.SetBaseFS(SchemaFS)
+
+	if err := goose.SetDialect("postgres"); err != nil {
+		return err
+	}
+
+	return goose.Down(db, fmt.Sprintf("schema/%s", schema))
+}
+
+func version(db *sql.DB, schema SchemaType) error {
+	if db == nil {
+		return errors.New("db is nil")
+	}
+
+	goose.SetBaseFS(SchemaFS)
+
+	if err := goose.SetDialect("postgres"); err != nil {
+		return err
+	}
+
+	return goose.Version(db, fmt.Sprintf("schema/%s", schema))
+}
+
+func NewRoot(dbConfig env.DatabaseConfig) (*RootMigrator, error) {
+	db, err := open(dbConfig, "root")
+	if err != nil {
+		return nil, err
+	}
+
+	return &RootMigrator{db: db}, nil
+}
+
+func NewTenant(dbConfig env.DatabaseConfig, schema string) (*TenantMigrator, error) {
+	db, err := open(dbConfig, schema)
+	if err != nil {
+		return nil, err
+	}
+
+	return &TenantMigrator{db: db}, nil
+}
+
+func (m *RootMigrator) Up() error {
+	return up(m.db, rootSchema)
+}
+
+func (m *TenantMigrator) Up() error {
+	return up(m.db, multitenantSchema)
+}
+
+func (m *RootMigrator) Down() error {
+	return down(m.db, rootSchema)
+}
+
+func (m *TenantMigrator) Down() error {
+	return down(m.db, multitenantSchema)
+}
+
+func (m *RootMigrator) Version() error {
+	return version(m.db, rootSchema)
+}
+
+func (m *TenantMigrator) Version() error {
+	return version(m.db, multitenantSchema)
+}
+
+func (m *RootMigrator) Close() error {
+	return m.db.Close()
+}
+
+func (m *TenantMigrator) Close() error {
+	return m.db.Close()
+}
