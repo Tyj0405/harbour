@@ -24,6 +24,20 @@ linters:
     - unparam
     - unused
   settings:
+    depguard:
+      rules:
+        main:
+          list-mode: lax
+          files:
+            - $all
+            - "!$test"
+          allow:
+            - $gostd
+          deny:
+            - pkg: reflect
+              desc: Don't use reflect
+    exhaustive:
+      default-signifies-exhaustive: true
     gosec:
       excludes:
         - G115 # integer overflow conversion (intentional domain model / OpenAPI uint/int conversions)
@@ -66,17 +80,6 @@ linters:
           - goconst
           - gosec
         path: _test\.go$
-      - linters:
-          - misspell
-          - unparam
-          - errcheck
-          - revive
-          - goconst
-          - gosec
-        path: internal/interfaces/(routers\.go|model_.*\.go|api_[^/]*\.go|error\.go)
-      - linters:
-          - gosec
-        path: pkg/(testutil|parser)/.*\.go$
     paths:
       - third_party$
       - builtin$
