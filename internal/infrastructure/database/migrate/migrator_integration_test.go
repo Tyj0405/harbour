@@ -34,6 +34,7 @@ func createTestDatabase(t *testing.T, pool dockertest.Pool) env.DatabaseConfig {
 		Port:     uint16(port),
 		Name:     testDbName,
 		User:     testUsername,
+		SslMode:  "disable",
 		Password: testPassword,
 	}
 }
