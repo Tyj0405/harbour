@@ -99,5 +99,8 @@ func (p *Pool) CreateTenantSchema(tenantId int64) error {
 	}
 	defer func(migrator *migrate.TenantMigrator) { _ = migrator.Close() }(migrator)
 
+	if err := migrator.CreateSchema(); err != nil {
+		return err
+	}
 	return migrator.Up()
 }

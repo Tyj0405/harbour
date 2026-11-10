@@ -61,7 +61,11 @@ func TestMigrate(t *testing.T) {
 
 	pool := dockertest.NewPoolT(t, "")
 
+	t.Log("Creating PostgreSQL instance")
 	dbConfig := createTestDatabase(t, pool)
+	t.Logf("connection config: %v", dbConfig)
+
+	t.Log("Creating Migrators")
 	rootMigrator, tenantMigrator, err := createMigrators(dbConfig)
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +75,7 @@ func TestMigrate(t *testing.T) {
 		_ = tenantMigrator.Close()
 	})
 
-	// Wait for PostgreSQL to be ready
+	t.Log("Waiting PostgreSQL to be ready")
 	if err := pool.Retry(t.Context(), 30*time.Second, func() error {
 		return rootMigrator.db.Ping()
 	}); err != nil {
@@ -85,7 +89,10 @@ func TestMigrate(t *testing.T) {
 	}
 	t.Logf("PostgreSQL version: %s", version)
 
-	// RootMigrator tests
+	t.Log("Running root migrations")
+	if err := rootMigrator.CreateSchema(); err != nil {
+		t.Fatalf("Root schema create fail")
+	}
 	if err := rootMigrator.Up(); err != nil {
 		t.Fatalf("Root up failed: %v", err)
 	}
@@ -96,14 +103,17 @@ func TestMigrate(t *testing.T) {
 		t.Fatalf("Root down failed: %v", err)
 	}
 
-	// TenantMigrator tests
+	t.Log("Running tenant migrations")
+	if err := tenantMigrator.CreateSchema(); err != nil {
+		t.Fatalf("Tenant schema create fail")
+	}
 	if err := tenantMigrator.Up(); err != nil {
-		t.Fatalf("Root up failed: %v", err)
+		t.Fatalf("Tenant up failed: %v", err)
 	}
 	if err := tenantMigrator.Version(); err != nil {
-		t.Fatalf("Root version failed: %v", err)
+		t.Fatalf("Tenant version failed: %v", err)
 	}
 	if err := tenantMigrator.Down(); err != nil {
-		t.Fatalf("Root down failed: %v", err)
+		t.Fatalf("Tenant down failed: %v", err)
 	}
 }

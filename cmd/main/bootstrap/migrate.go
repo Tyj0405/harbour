@@ -12,6 +12,9 @@ func RunRootMigration(dbConfig env.DatabaseConfig) {
 	}
 	defer func(root *migrate.RootMigrator) { _ = root.Close() }(root)
 
+	if err := root.CreateSchema(); err != nil {
+		panic("Root schema create failed to run.")
+	}
 	if err := root.Up(); err != nil {
 		panic("Root up failed to run.")
 	}
@@ -24,6 +27,9 @@ func RunTenantMigration(dbConfig env.DatabaseConfig, schema string) {
 	}
 	defer func(tenant *migrate.TenantMigrator) { _ = tenant.Close() }(tenant)
 
+	if err := tenant.CreateSchema(); err != nil {
+		panic("Tenant schema create failed to run.")
+	}
 	if err := tenant.Up(); err != nil {
 		panic("Tenant up on " + schema + " failed to run")
 	}

@@ -19,6 +19,9 @@ const (
 )
 
 type Migrator interface {
+	// CreateSchema creates a schema with the given name.
+	CreateSchema() error
+
 	// Up runs all available up migrations.
 	Up() error
 
@@ -33,15 +36,26 @@ type Migrator interface {
 }
 
 type RootMigrator struct {
-	db *sql.DB
+	db     *sql.DB
+	schema string
 }
 
 type TenantMigrator struct {
-	db *sql.DB
+	db     *sql.DB
+	schema string
 }
 
 func open(dbConfig env.DatabaseConfig, schema string) (*sql.DB, error) {
 	return sql.Open("pgx", dbConfig.AsPostgresDsn()+" search_path="+schema)
+}
+
+func createSchema(db *sql.DB, schema string) error {
+	if db == nil {
+		return errors.New("db is nil")
+	}
+
+	_, err := db.Exec(fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s;", schema))
+	return err
 }
 
 func up(db *sql.DB, schema SchemaType) error {
@@ -92,7 +106,7 @@ func NewRoot(dbConfig env.DatabaseConfig) (*RootMigrator, error) {
 		return nil, err
 	}
 
-	return &RootMigrator{db: db}, nil
+	return &RootMigrator{db, "root"}, nil
 }
 
 func NewTenant(dbConfig env.DatabaseConfig, schema string) (*TenantMigrator, error) {
@@ -101,7 +115,15 @@ func NewTenant(dbConfig env.DatabaseConfig, schema string) (*TenantMigrator, err
 		return nil, err
 	}
 
-	return &TenantMigrator{db: db}, nil
+	return &TenantMigrator{db, schema}, nil
+}
+
+func (m *RootMigrator) CreateSchema() error {
+	return createSchema(m.db, m.schema)
+}
+
+func (m *TenantMigrator) CreateSchema() error {
+	return createSchema(m.db, m.schema)
 }
 
 func (m *RootMigrator) Up() error {
