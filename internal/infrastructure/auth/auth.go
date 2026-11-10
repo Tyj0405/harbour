@@ -45,7 +45,7 @@ func (manager *AuthManager) invalidate(ctx context.Context, tokenString Token) e
 		return err
 	}
 
-	manager.redis.Set(ctx, "blacklist_"+tokenString.GetToken(), "", jwtClaims.ExpiresAt.Sub(time.Now()))
+	manager.redis.Set(ctx, "blacklist_"+tokenString.GetToken(), "", time.Until(jwtClaims.ExpiresAt.Time))
 	return nil
 }
 

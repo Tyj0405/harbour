@@ -20,16 +20,16 @@ import (
 func (s *AuthHandler) Login(ctx context.Context, req *authv1.LoginRequest) (*authv1.LoginResponse, error) {
 	userClaims, err := s.service.AuthenticateWithUsernamePassword(ctx, req.TenantId, req.Username, req.Password)
 	if err != nil {
-		if errors.Is(err, services.AuthenticationFailedErr) {
-			return nil, common.NewUnauthenticatedError()
+		if errors.Is(err, services.ErrAuthenticationFailed) {
+			return nil, common.ErrUnauthenticated
 		}
 
-		return nil, common.NewInternalError()
+		return nil, common.ErrInternal
 	}
 
 	access, refresh, err := s.authManager.Generate(ctx, *userClaims)
 	if err != nil {
-		return nil, common.NewInternalError()
+		return nil, common.ErrInternal
 	}
 
 	if userClaims.AuthenticationState == auth.AuthenticationStateTwoFactor {

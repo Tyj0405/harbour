@@ -6,14 +6,15 @@ import (
 	"time"
 
 	"github.com/alexedwards/argon2id"
+	"github.com/jackc/pgx/v5"
+	"github.com/pquerna/otp/totp"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	rootmodels "github.com/anchoranger/harbour/gen/dbsqlc/root"
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"
-	"github.com/jackc/pgx/v5"
-	"github.com/pquerna/otp/totp"
 )
 
-func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tenantIdentifier string, username string, password string) (*auth.UserClaims, error) {
+func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tenantIdentifier, username, password string) (*auth.UserClaims, error) {
 	tenant, err := s.Pool.WithRootSchema(ctx, func(ctx context.Context, tx pgx.Tx) (*rootmodels.Tenant, error) {
 		queries := rootmodels.New(tx)
 
@@ -21,7 +22,7 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, AuthenticationFailedErr
+			return nil, ErrAuthenticationFailed
 		}
 
 		return nil, err
@@ -34,7 +35,6 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				user, err = queries.GetUserByEmail(ctx, &username)
-
 				if err != nil {
 					if errors.Is(err, pgx.ErrNoRows) {
 						user = &models.User{ID: 0, HashedPassword: nil}
@@ -67,7 +67,7 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 
 	if user.HashedPassword == nil {
 		_, _ = argon2id.ComparePasswordAndHash(password, "")
-		return nil, AuthenticationFailedErr
+		return nil, ErrAuthenticationFailed
 	}
 
 	match, err := argon2id.ComparePasswordAndHash(password, *user.HashedPassword)
@@ -75,7 +75,7 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 		return nil, err
 	}
 	if !match {
-		return nil, AuthenticationFailedErr
+		return nil, ErrAuthenticationFailed
 	}
 
 	if user.TwoFactorRequired {
@@ -95,15 +95,14 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 	}, nil
 }
 
-func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int64, phoneNumber string, code string) (*auth.UserClaims, error) {
-
+func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int64, phoneNumber, code string) (*auth.UserClaims, error) {
 	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
 		user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, AuthenticationFailedErr
+				return nil, ErrAuthenticationFailed
 			}
 			return nil, err
 		}
@@ -111,12 +110,12 @@ func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int6
 		authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, AuthenticationFailedErr
+				return nil, ErrAuthenticationFailed
 			}
 			return nil, err
 		}
 		if authMethods.SmsCode == 0 {
-			return nil, AuthenticationFailedErr
+			return nil, ErrAuthenticationFailed
 		}
 
 		has, err := queries.UseOneTimeCode(ctx, &models.UseOneTimeCodeParams{UserID: user.ID, Code: code, ExpireAt: time.Now()})
@@ -124,7 +123,7 @@ func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int6
 			return nil, err
 		}
 		if has == 0 {
-			return nil, AuthenticationFailedErr
+			return nil, ErrAuthenticationFailed
 		}
 
 		return user, nil
@@ -141,15 +140,13 @@ func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int6
 	}, nil
 }
 
-func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId int64, email string, code string) (*auth.UserClaims, error) {
-
+func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId int64, email, code string) (*auth.UserClaims, error) {
 	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 		user, err := queries.GetUserByEmail(ctx, &email)
-
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, AuthenticationFailedErr
+				return nil, ErrAuthenticationFailed
 			}
 			return nil, err
 		}
@@ -157,12 +154,12 @@ func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId in
 		authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, AuthenticationFailedErr
+				return nil, ErrAuthenticationFailed
 			}
 			return nil, err
 		}
 		if authMethods.EmailCode == 0 {
-			return nil, AuthenticationFailedErr
+			return nil, ErrAuthenticationFailed
 		}
 
 		has, err := queries.UseOneTimeCode(ctx, &models.UseOneTimeCodeParams{UserID: user.ID, Code: code, ExpireAt: time.Now()})
@@ -170,7 +167,7 @@ func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId in
 			return nil, err
 		}
 		if has == 0 {
-			return nil, AuthenticationFailedErr
+			return nil, ErrAuthenticationFailed
 		}
 
 		return user, nil
@@ -187,21 +184,21 @@ func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId in
 	}, nil
 }
 
-func (s *AuthService) AuthenticateWithAuthenticatorApp(ctx context.Context, tenantId int64, userId int64, code string) (*auth.UserClaims, error) {
+func (s *AuthService) AuthenticateWithAuthenticatorApp(ctx context.Context, tenantId, userId int64, code string) (*auth.UserClaims, error) {
 	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
 		authenticatorApp, err := queries.GetUserAuthenticatorApp(ctx, userId)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, AuthenticationFailedErr
+				return nil, ErrAuthenticationFailed
 			}
 			return nil, err
 		}
 
 		match := totp.Validate(code, authenticatorApp.Secret)
 		if !match {
-			return nil, AuthenticationFailedErr
+			return nil, ErrAuthenticationFailed
 		}
 
 		user, _ := queries.GetUserById(ctx, userId)
@@ -219,7 +216,7 @@ func (s *AuthService) AuthenticateWithAuthenticatorApp(ctx context.Context, tena
 	}, nil
 }
 
-func (s *AuthService) AuthenticateWithSingleUseCode(ctx context.Context, tenantId int64, userId int64, code string) (*auth.UserClaims, error) {
+func (s *AuthService) AuthenticateWithSingleUseCode(ctx context.Context, tenantId, userId int64, code string) (*auth.UserClaims, error) {
 	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
@@ -228,7 +225,7 @@ func (s *AuthService) AuthenticateWithSingleUseCode(ctx context.Context, tenantI
 			return nil, err
 		}
 		if has == 0 {
-			return nil, AuthenticationFailedErr
+			return nil, ErrAuthenticationFailed
 		}
 
 		user, _ := queries.GetUserById(ctx, userId)

@@ -5,14 +5,16 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"connectrpc.com/grpchealth/v2"
-	"github.com/anchoranger/harbour/cmd/main/bootstrap"
-	"github.com/anchoranger/harbour/internal/env"
 	"github.com/redis/go-redis/v9"
 	"github.com/urfave/cli/v3"
+
+	"github.com/anchoranger/harbour/cmd/main/bootstrap"
+	"github.com/anchoranger/harbour/internal/env"
 )
 
 func main() {
@@ -51,9 +53,7 @@ func main() {
 					},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
-					var (
-						host = cmd.StringArg("host")
-					)
+					host := cmd.StringArg("host")
 
 					conf := env.LoadGlobalConfig()
 
@@ -78,6 +78,9 @@ func main() {
 						Addr:      host,
 						Handler:   handler,
 						Protocols: p,
+						// https://blog.cloudflare.com/the-complete-guide-to-golang-net-http-timeouts/
+						ReadTimeout:  5 * time.Second,
+						WriteTimeout: 10 * time.Second,
 					}
 
 					logger.Info(fmt.Sprintf("... Listening on %s", host))

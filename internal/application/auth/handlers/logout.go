@@ -11,7 +11,7 @@ import (
 
 func (s *AuthHandler) Logout(ctx context.Context, req *authv1.LogoutRequest) (*authv1.LogoutResponse, error) {
 	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateRefresh) {
-		return nil, common.NewUnauthenticatedError()
+		return nil, common.ErrUnauthenticated
 	}
 
 	_ = s.authManager.Logout(ctx, &req.RefreshToken)

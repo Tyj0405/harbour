@@ -13,13 +13,13 @@ import (
 
 func (s *AuthHandler) SendSmsCode(ctx context.Context, req *authv1.SendSmsCodeRequest) (*authv1.SendSmsCodeResponse, error) {
 	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateTwoFactor) {
-		return nil, common.NewUnauthenticatedError()
+		return nil, common.ErrUnauthenticated
 	}
 	userClaims, _ := claims.FromContext(ctx)
 
 	err := s.service.SendSmsCode(ctx, userClaims.TenantId, req.PhoneNumber)
 	if err != nil {
-		return nil, common.NewInternalError()
+		return nil, common.ErrInternal
 	}
 
 	return &authv1.SendSmsCodeResponse{}, nil
@@ -27,13 +27,13 @@ func (s *AuthHandler) SendSmsCode(ctx context.Context, req *authv1.SendSmsCodeRe
 
 func (s *AuthHandler) SendEmailCode(ctx context.Context, req *authv1.SendEmailCodeRequest) (*authv1.SendEmailCodeResponse, error) {
 	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateTwoFactor) {
-		return nil, common.NewUnauthenticatedError()
+		return nil, common.ErrUnauthenticated
 	}
 	userClaims, _ := claims.FromContext(ctx)
 
 	err := s.service.SendEmailCode(ctx, userClaims.TenantId, req.Email)
 	if err != nil {
-		return nil, common.NewInternalError()
+		return nil, common.ErrInternal
 	}
 
 	return &authv1.SendEmailCodeResponse{}, nil
@@ -41,13 +41,13 @@ func (s *AuthHandler) SendEmailCode(ctx context.Context, req *authv1.SendEmailCo
 
 func (s *AuthHandler) GetTwoFactor(ctx context.Context, _ *authv1.GetTwoFactorRequest) (*authv1.GetTwoFactorResponse, error) {
 	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateTwoFactor) {
-		return nil, common.NewUnauthenticatedError()
+		return nil, common.ErrUnauthenticated
 	}
 	userClaims, _ := claims.FromContext(ctx)
 
 	methods, err := s.service.GetTwoFactorMethods(ctx, userClaims.TenantId, userClaims.UserId)
 	if err != nil {
-		return nil, common.NewInternalError()
+		return nil, common.ErrInternal
 	}
 
 	return methods, nil
@@ -55,7 +55,7 @@ func (s *AuthHandler) GetTwoFactor(ctx context.Context, _ *authv1.GetTwoFactorRe
 
 func (s *AuthHandler) SubmitTwoFactor(ctx context.Context, req *authv1.SubmitTwoFactorRequest) (*authv1.SubmitTwoFactorResponse, error) {
 	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateTwoFactor) {
-		return nil, common.NewUnauthenticatedError()
+		return nil, common.ErrUnauthenticated
 	}
 	twoFactorClaims, _ := claims.FromContext(ctx)
 
@@ -73,20 +73,20 @@ func (s *AuthHandler) SubmitTwoFactor(ctx context.Context, req *authv1.SubmitTwo
 	}
 
 	if err != nil {
-		if errors.Is(err, services.AuthenticationFailedErr) {
-			return nil, common.NewUnauthenticatedError()
+		if errors.Is(err, services.ErrAuthenticationFailed) {
+			return nil, common.ErrUnauthenticated
 		}
 
-		return nil, common.NewInternalError()
+		return nil, common.ErrInternal
 	}
 
 	if userClaims == nil {
-		return nil, common.NewUnauthenticatedError()
+		return nil, common.ErrUnauthenticated
 	}
 
 	access, refresh, err := s.authManager.Generate(ctx, *userClaims)
 	if err != nil {
-		return nil, common.NewInternalError()
+		return nil, common.ErrInternal
 	}
 
 	_ = s.authManager.Logout(ctx, nil)
