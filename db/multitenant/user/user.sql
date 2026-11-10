@@ -1,13 +1,20 @@
 CREATE TABLE users
 (
     id                  bigserial PRIMARY KEY,
-    username            text        NOT NULL,
+    username            text UNIQUE NOT NULL,
     email               varchar(254) UNIQUE,
+    display_name        varchar(50),
     phone_number        text UNIQUE,
     hashed_password     text,
     two_factor_required boolean     NOT NULL DEFAULT FALSE,
+    jwt_version         integer     NOT NULL DEFAULT 0,
     created_at          timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- name: GetUserById :one
+SELECT *
+FROM users
+WHERE id = $1;
 
 -- name: GetUserByUsername :one
 SELECT *
@@ -23,3 +30,8 @@ WHERE email = $1;
 SELECT *
 FROM users
 WHERE phone_number = $1;
+
+-- name: BumpJwtVersion :exec
+UPDATE users
+SET jwt_version = MOD(jwt_version + 1, 100)
+WHERE id = $1;

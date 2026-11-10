@@ -6,211 +6,242 @@ import (
 	"time"
 
 	"github.com/alexedwards/argon2id"
-	dbsqlc "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
-	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
-	"github.com/anchoranger/harbour/internal/auth"
-	auth2 "github.com/anchoranger/harbour/internal/infrastructure/auth"
+	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	rootmodels "github.com/anchoranger/harbour/gen/dbsqlc/root"
+	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 	"github.com/jackc/pgx/v5"
 	"github.com/pquerna/otp/totp"
 )
 
-func (s *AuthService) LoginWithEmailPassword(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_EmailPasswordLogin) (*auth2.UserAuthContext, error) {
-	const authMethod = auth2.AuthenticationMethodEmail
+func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tenantIdentifier string, username string, password string) (*auth.UserClaims, error) {
+	tenant, err := s.Pool.WithRootSchema(ctx, func(ctx context.Context, tx pgx.Tx) (*rootmodels.Tenant, error) {
+		queries := rootmodels.New(tx)
 
-	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
-		return nil, &auth.AuthenticationRepeatedMethodErr{}
+		return queries.GetTenantByIdentifier(ctx, tenantIdentifier)
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, AuthenticationFailedErr
+		}
+
+		return nil, err
 	}
 
-	queries := dbsqlc.New(s.Db)
+	user, err := s.Pool.WithTenantSchema(ctx, tenant.ID, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+		queries := models.New(tx)
 
-	user, err := queries.GetUserByEmail(ctx, &credentials.Email)
-	if errors.Is(err, pgx.ErrNoRows) {
-		user = &dbsqlc.User{ID: 0, HashedPassword: nil}
-	}
+		user, err := queries.GetUserByUsername(ctx, username)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				user, err = queries.GetUserByEmail(ctx, &username)
 
-	authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
-	if errors.Is(err, pgx.ErrNoRows) || authMethods.EmailPassword == 0 {
-		user = &dbsqlc.User{ID: 0, HashedPassword: nil}
+				if err != nil {
+					if errors.Is(err, pgx.ErrNoRows) {
+						user = &models.User{ID: 0, HashedPassword: nil}
+					} else {
+						return nil, err
+					}
+				}
+			} else {
+				return nil, err
+			}
+		}
+
+		authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				user = &models.User{ID: 0, HashedPassword: nil}
+			} else {
+				return nil, err
+			}
+		}
+		if authMethods.EmailPassword == 0 {
+			user = &models.User{ID: 0, HashedPassword: nil}
+		}
+
+		return user, nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	if user.HashedPassword == nil {
-		_, _ = argon2id.ComparePasswordAndHash(credentials.Password, "")
-		return nil, &auth.AuthenticationFailedErr{}
+		_, _ = argon2id.ComparePasswordAndHash(password, "")
+		return nil, AuthenticationFailedErr
 	}
 
-	match, err := argon2id.ComparePasswordAndHash(credentials.Password, *user.HashedPassword)
+	match, err := argon2id.ComparePasswordAndHash(password, *user.HashedPassword)
 	if err != nil {
 		return nil, err
 	}
 	if !match {
-		return nil, &auth.AuthenticationFailedErr{}
+		return nil, AuthenticationFailedErr
 	}
 
 	if user.TwoFactorRequired {
-		if twoFactorContext == nil {
-			return nil, &auth.AuthenticationTwoFactorRequiredErr{Context: auth2.TwoFactorContext{UserID: user.ID, Method: authMethod}}
-		}
-
-		if twoFactorContext.UserID != user.ID {
-			return nil, &auth.AuthenticationMismatchedTwoFactorContext{NewContext: auth2.TwoFactorContext{UserID: user.ID, Method: authMethod}}
-		}
+		return &auth.UserClaims{
+			TenantId:            tenant.ID,
+			UserId:              user.ID,
+			JwtVersion:          user.JwtVersion,
+			AuthenticationState: auth.AuthenticationStateTwoFactor,
+		}, nil
 	}
 
-	return &auth2.UserAuthContext{UserID: user.ID}, nil
+	return &auth.UserClaims{
+		TenantId:            tenant.ID,
+		UserId:              user.ID,
+		JwtVersion:          user.JwtVersion,
+		AuthenticationState: auth.AuthenticationStateFull,
+	}, nil
 }
 
-func (s *AuthService) LoginWithTenantUsername(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_TenantUsernamePasswordLogin) (*auth2.UserAuthContext, error) {
-	const authMethod = auth2.AuthenticationMethodTenant
+func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int64, phoneNumber string, code string) (*auth.UserClaims, error) {
 
-	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
-		return nil, &auth.AuthenticationRepeatedMethodErr{}
-	}
+	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+		queries := models.New(tx)
 
-	queries := dbsqlc.New(s.Db)
+		user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, AuthenticationFailedErr
+			}
+			return nil, err
+		}
 
-	user, err := queries.GetUserByUsername(ctx, credentials.Username)
-	if errors.Is(err, pgx.ErrNoRows) {
-		user = &dbsqlc.User{ID: 0, HashedPassword: nil}
-	}
+		authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, AuthenticationFailedErr
+			}
+			return nil, err
+		}
+		if authMethods.SmsCode == 0 {
+			return nil, AuthenticationFailedErr
+		}
 
-	authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
-	if errors.Is(err, pgx.ErrNoRows) || authMethods.UsernamePassword == 0 {
-		user = &dbsqlc.User{ID: 0, HashedPassword: nil}
-	}
+		has, err := queries.UseOneTimeCode(ctx, &models.UseOneTimeCodeParams{UserID: user.ID, Code: code, ExpireAt: time.Now()})
+		if err != nil {
+			return nil, err
+		}
+		if has == 0 {
+			return nil, AuthenticationFailedErr
+		}
 
-	if user.HashedPassword == nil {
-		_, _ = argon2id.ComparePasswordAndHash(credentials.Password, "")
-		return nil, &auth.AuthenticationFailedErr{}
-	}
-
-	match, err := argon2id.ComparePasswordAndHash(credentials.Password, *user.HashedPassword)
+		return user, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	if !match {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
 
-	if user.TwoFactorRequired {
-		if twoFactorContext == nil {
-			return nil, &auth.AuthenticationTwoFactorRequiredErr{Context: auth2.TwoFactorContext{UserID: user.ID, Method: authMethod}}
+	return &auth.UserClaims{
+		TenantId:            tenantId,
+		UserId:              user.ID,
+		JwtVersion:          user.JwtVersion,
+		AuthenticationState: auth.AuthenticationStateFull,
+	}, nil
+}
+
+func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId int64, email string, code string) (*auth.UserClaims, error) {
+
+	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+		queries := models.New(tx)
+		user, err := queries.GetUserByEmail(ctx, &email)
+
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, AuthenticationFailedErr
+			}
+			return nil, err
 		}
 
-		if twoFactorContext.UserID != user.ID {
-			return nil, &auth.AuthenticationMismatchedTwoFactorContext{NewContext: auth2.TwoFactorContext{UserID: user.ID, Method: authMethod}}
+		authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, AuthenticationFailedErr
+			}
+			return nil, err
 		}
-	}
+		if authMethods.EmailCode == 0 {
+			return nil, AuthenticationFailedErr
+		}
 
-	return &auth2.UserAuthContext{UserID: user.ID}, nil
-}
+		has, err := queries.UseOneTimeCode(ctx, &models.UseOneTimeCodeParams{UserID: user.ID, Code: code, ExpireAt: time.Now()})
+		if err != nil {
+			return nil, err
+		}
+		if has == 0 {
+			return nil, AuthenticationFailedErr
+		}
 
-func (s *AuthService) LoginWithSmsCode(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_SMSCodeLogin) (*auth2.UserAuthContext, error) {
-	const authMethod = auth2.AuthenticationMethodSmsCode
-
-	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
-		return nil, &auth.AuthenticationRepeatedMethodErr{}
-	}
-
-	queries := dbsqlc.New(s.Db)
-
-	user, err := queries.GetUserByPhoneNumber(ctx, &credentials.PhoneNumber)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
-
-	authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
-	if errors.Is(err, pgx.ErrNoRows) || authMethods.SmsCode == 0 {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
-
-	has, err := queries.UseOneTimeCode(ctx, &dbsqlc.UseOneTimeCodeParams{UserID: user.ID, Code: credentials.Code, ExpireAt: time.Now()})
+		return user, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	if has == 0 {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
 
-	return &auth2.UserAuthContext{UserID: user.ID}, nil
+	return &auth.UserClaims{
+		TenantId:            tenantId,
+		UserId:              user.ID,
+		JwtVersion:          user.JwtVersion,
+		AuthenticationState: auth.AuthenticationStateFull,
+	}, nil
 }
 
-func (s *AuthService) LoginWithEmailCode(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_EmailCodeLogin) (*auth2.UserAuthContext, error) {
-	const authMethod = auth2.AuthenticationMethodEmailCode
+func (s *AuthService) AuthenticateWithAuthenticatorApp(ctx context.Context, tenantId int64, userId int64, code string) (*auth.UserClaims, error) {
+	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+		queries := models.New(tx)
 
-	if twoFactorContext != nil && twoFactorContext.Method == authMethod {
-		return nil, &auth.AuthenticationRepeatedMethodErr{}
-	}
+		authenticatorApp, err := queries.GetUserAuthenticatorApp(ctx, userId)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, AuthenticationFailedErr
+			}
+			return nil, err
+		}
 
-	queries := dbsqlc.New(s.Db)
+		match := totp.Validate(code, authenticatorApp.Secret)
+		if !match {
+			return nil, AuthenticationFailedErr
+		}
 
-	user, err := queries.GetUserByEmail(ctx, &credentials.Email)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
-
-	authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
-	if errors.Is(err, pgx.ErrNoRows) || authMethods.EmailCode == 0 {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
-
-	has, err := queries.UseOneTimeCode(ctx, &dbsqlc.UseOneTimeCodeParams{UserID: user.ID, Code: credentials.Code, ExpireAt: time.Now()})
+		user, _ := queries.GetUserById(ctx, userId)
+		return user, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	if has == 0 {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
 
-	return &auth2.UserAuthContext{UserID: user.ID}, nil
+	return &auth.UserClaims{
+		TenantId:            tenantId,
+		UserId:              user.ID,
+		JwtVersion:          user.JwtVersion,
+		AuthenticationState: auth.AuthenticationStateFull,
+	}, nil
 }
 
-func (s *AuthService) AuthenticateWithAuthenticatorApp(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_AuthenticatorAppLogin) (*auth2.UserAuthContext, error) {
-	const authMethod = auth2.AuthenticationMethodAuthenticatorApp
+func (s *AuthService) AuthenticateWithSingleUseCode(ctx context.Context, tenantId int64, userId int64, code string) (*auth.UserClaims, error) {
+	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+		queries := models.New(tx)
 
-	if twoFactorContext == nil {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
-	if twoFactorContext.Method == authMethod {
-		return nil, &auth.AuthenticationRepeatedMethodErr{}
-	}
+		has, err := queries.UseBackupCode(ctx, &models.UseBackupCodeParams{UserID: userId, Code: code})
+		if err != nil {
+			return nil, err
+		}
+		if has == 0 {
+			return nil, AuthenticationFailedErr
+		}
 
-	queries := dbsqlc.New(s.Db)
-
-	authenticatorApp, err := queries.GetUserAuthenticatorApp(ctx, twoFactorContext.UserID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
-
-	match := totp.Validate(credentials.Code, authenticatorApp.Secret)
-	if !match {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
-
-	return &auth2.UserAuthContext{UserID: twoFactorContext.UserID}, nil
-}
-
-func (s *AuthService) AuthenticateWithSingleUseCode(ctx context.Context, twoFactorContext *auth2.TwoFactorContext, credentials *authv1.LoginRequest_SingeUseCodeLogin) (*auth2.UserAuthContext, error) {
-	if twoFactorContext == nil {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
-	if twoFactorContext.Method == auth2.AuthenticationMethodSingleUseCode {
-		return nil, &auth.AuthenticationRepeatedMethodErr{}
-	}
-
-	queries := dbsqlc.New(s.Db)
-
-	has, err := queries.UseBackupCode(ctx, &dbsqlc.UseBackupCodeParams{UserID: twoFactorContext.UserID, Code: credentials.Code})
+		user, _ := queries.GetUserById(ctx, userId)
+		return user, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	if has == 0 {
-		return nil, &auth.AuthenticationFailedErr{}
-	}
 
-	return &auth2.UserAuthContext{UserID: twoFactorContext.UserID}, nil
-}
-
-func (s *AuthService) Logout(_ context.Context, _ *auth2.UserAuthContext) error {
-	// for future use when action is done after log out like clearing session or logging
-	return nil
+	return &auth.UserClaims{
+		TenantId:            tenantId,
+		UserId:              user.ID,
+		JwtVersion:          user.JwtVersion,
+		AuthenticationState: auth.AuthenticationStateFull,
+	}, nil
 }

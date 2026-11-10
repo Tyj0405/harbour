@@ -6,7 +6,7 @@ CREATE TABLE tenants
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- name: GetTenant :one
+-- name: GetTenantById :one
 SELECT *
 FROM tenants
 WHERE id = $1;

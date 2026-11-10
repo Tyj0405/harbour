@@ -6,12 +6,19 @@ import (
 	"github.com/kelseyhightower/envconfig"
 )
 
-type GlobalConfig struct {
-	Timezone string `envconfig:"TIMEZONE" default:"Etc/Utc"`
+type EnvironmentValue string
 
+const (
+	DevEnvironment  EnvironmentValue = "development"
+	ProdEnvironment EnvironmentValue = "production"
+)
+
+type GlobalConfig struct {
+	Timezone      string              `envconfig:"TIMEZONE" default:"Etc/Utc"`
+	Environment   EnvironmentValue    `envconfig:"ENVIRONMENT" default:"prod"`
 	Database      DatabaseConfig      `ignored:"true"`
 	Redis         RedisConfig         `ignored:"true"`
-	Security      SecurityConfig      `ignored:"true"`
+	Jwt           JwtConfig           `ignored:"true"`
 	Observability ObservabilityConfig `ignored:"true"`
 }
 
@@ -23,7 +30,7 @@ func LoadGlobalConfig() GlobalConfig {
 
 	config.Database = LoadDatabaseConfig()
 	config.Redis = LoadRedisConfig()
-	config.Security = LoadSecurityConfig()
+	config.Jwt = LoadJwtConfig()
 	config.Observability = LoadObservabilityConfig()
 	return config
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/anchoranger/harbour/internal/env"
-	"github.com/anchoranger/harbour/internal/infrastructure"
+	"github.com/anchoranger/harbour/internal/infrastructure/observability"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
@@ -16,7 +16,7 @@ type ObservabilityResults struct {
 
 func GetObservability(_ context.Context, conf env.ObservabilityConfig) ObservabilityResults {
 	resp := ObservabilityResults{
-		Logger: infrastructure.InitLogger(conf.LogLevel),
+		Logger: observability.InitLogger(conf.LogLevel),
 	}
 
 	if !conf.Enabled {

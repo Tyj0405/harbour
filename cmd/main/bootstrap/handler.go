@@ -4,22 +4,20 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/anchoranger/harbour/internal/env"
 	"github.com/anchoranger/harbour/internal/infrastructure"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
-func GetHandler(_ context.Context, logger *otelzap.Logger, pool *database.Pool, redis *redis.Client) http.Handler {
+func GetHandler(_ context.Context, pool *database.Pool, redis *redis.Client, logger *otelzap.Logger, global env.GlobalConfig) http.Handler {
 	if logger == nil {
 		panic("logger is nil")
 	}
 	if pool == nil {
 		panic("pool is nil")
 	}
-	if redis == nil {
-		panic("redis is nil")
-	}
 
-	return infrastructure.NewHandler(pool, logger, redis)
+	return infrastructure.NewHandler(pool, redis, logger, global)
 }

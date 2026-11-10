@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/anchoranger/harbour/internal/env"
-	"github.com/anchoranger/harbour/internal/infrastructure"
+	redis2 "github.com/anchoranger/harbour/internal/infrastructure/redis"
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
@@ -14,5 +14,5 @@ func GetRedis(_ context.Context, logger *otelzap.Logger, config env.RedisConfig)
 		panic("logger is nil")
 	}
 
-	return infrastructure.GetRedis(config)
+	return redis2.GetRedis(config)
 }

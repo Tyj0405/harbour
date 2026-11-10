@@ -6,7 +6,9 @@ import (
 	"net/http"
 	"os"
 
-	"connectrpc.com/grpchealth"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"connectrpc.com/grpchealth/v2"
 	"github.com/anchoranger/harbour/cmd/main/bootstrap"
 	"github.com/anchoranger/harbour/internal/env"
 	"github.com/redis/go-redis/v9"
@@ -66,7 +68,7 @@ func main() {
 
 					bootstrap.RunRootMigration(conf.Database)
 
-					handler := bootstrap.GetHandler(ctx, logger, pool, redisClient)
+					handler := bootstrap.GetHandler(ctx, pool, redisClient, logger, conf)
 
 					p := new(http.Protocols)
 					p.SetHTTP1(true)
@@ -100,8 +102,9 @@ func main() {
 						service = cmd.StringArg("service")
 					)
 
-					client := grpchealth.NewClient(http.DefaultClient, url)
-					res, err := client.Check(context.Background(), &grpchealth.CheckRequest{Service: service})
+					client := connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url))
+					healthcheck := grpchealth.NewClient(client)
+					res, err := healthcheck.Check(context.Background(), &grpchealth.CheckRequest{Service: service})
 					if err == nil {
 						fmt.Println(res)
 					}

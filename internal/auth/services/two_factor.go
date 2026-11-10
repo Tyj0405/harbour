@@ -8,7 +8,7 @@ import (
 	"math/big"
 	"time"
 
-	dbsqlc "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/jackc/pgx/v5"
 )
@@ -21,71 +21,88 @@ func generateSixDigitCode() (string, error) {
 	return fmt.Sprintf("%06d", code), nil
 }
 
-func (s *AuthService) SendSmsCode(ctx context.Context, phoneNumber string) error {
-	queries := dbsqlc.New(s.Db)
+func (s *AuthService) SendSmsCode(ctx context.Context, tenantId int64, phoneNumber string) error {
+	_, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+		queries := models.New(tx)
 
-	user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
+		user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, nil
+			}
+			return nil, err
+		}
 
-	code, err := generateSixDigitCode()
-	if err != nil {
-		return err
-	}
+		code, err := generateSixDigitCode()
+		if err != nil {
+			return nil, err
+		}
 
-	_, err = queries.CreateOneTimeCode(ctx, &dbsqlc.CreateOneTimeCodeParams{Code: code, UserID: user.ID, ExpireAt: time.Now().Add(5 * time.Minute)})
-	if err != nil {
-		return err
-	}
+		_, err = queries.CreateOneTimeCode(ctx, &models.CreateOneTimeCodeParams{Code: code, UserID: user.ID, ExpireAt: time.Now().Add(5 * time.Minute)})
+		if err != nil {
+			return nil, err
+		}
 
-	// TODO: Send SMS
+		// TODO: Send SMS
 
-	return nil
+		return user, nil
+	})
+	return err
 }
 
-func (s *AuthService) SendEmailCode(ctx context.Context, email string) error {
-	queries := dbsqlc.New(s.Db)
+func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, email string) error {
+	_, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+		queries := models.New(tx)
 
-	user, err := queries.GetUserByEmail(ctx, &email)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
+		user, err := queries.GetUserByEmail(ctx, &email)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, nil
+			}
+			return nil, err
+		}
 
-	code, err := generateSixDigitCode()
-	if err != nil {
-		return err
-	}
+		code, err := generateSixDigitCode()
+		if err != nil {
+			return nil, err
+		}
 
-	_, err = queries.CreateOneTimeCode(ctx, &dbsqlc.CreateOneTimeCodeParams{Code: code, UserID: user.ID, ExpireAt: time.Now().Add(5 * time.Minute)})
-	if err != nil {
-		return err
-	}
+		_, err = queries.CreateOneTimeCode(ctx, &models.CreateOneTimeCodeParams{Code: code, UserID: user.ID, ExpireAt: time.Now().Add(5 * time.Minute)})
+		if err != nil {
+			return nil, err
+		}
 
-	// TODO: Send Email
+		// TODO: Send Email
 
-	return nil
+		return user, nil
+	})
+	return err
 }
 
-func (s *AuthService) GetTwoFactorMethods(ctx context.Context, userID int64) (*authv1.GetTwoFactorResponse, error) {
-	queries := dbsqlc.New(s.Db)
+func (s *AuthService) GetTwoFactorMethods(ctx context.Context, tenantId int64, userID int64) (*authv1.GetTwoFactorResponse, error) {
+	authMethods, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetUserAuthenticationMethodsRow, error) {
+		queries := models.New(tx)
 
-	authMethods, err := queries.GetUserAuthenticationMethods(ctx, userID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return &authv1.GetTwoFactorResponse{}, nil
+		return queries.GetUserAuthenticationMethods(ctx, userID)
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return &authv1.GetTwoFactorResponse{}, nil
+		}
+		return nil, err
 	}
 
 	var (
-		smsInfo   []*authv1.GetTwoFactorResponse_SmsTwoFactorInfo
-		emailInfo []*authv1.GetTwoFactorResponse_EmailTwoFactorInfo
+		smsInfo   []*authv1.SmsTwoFactorInfo
+		emailInfo []*authv1.EmailTwoFactorInfo
 	)
 
 	if phoneNumber := authMethods.User.PhoneNumber; authMethods.SmsCode > 0 && phoneNumber != nil {
-		smsInfo = append(smsInfo, &authv1.GetTwoFactorResponse_SmsTwoFactorInfo{PhoneNumber: *phoneNumber})
+		smsInfo = append(smsInfo, &authv1.SmsTwoFactorInfo{PhoneNumber: *phoneNumber})
 	}
 
 	if email := authMethods.User.Email; authMethods.SmsCode > 0 && email != nil {
-		emailInfo = append(emailInfo, &authv1.GetTwoFactorResponse_EmailTwoFactorInfo{Email: *email})
+		emailInfo = append(emailInfo, &authv1.EmailTwoFactorInfo{Email: *email})
 	}
 
 	return &authv1.GetTwoFactorResponse{

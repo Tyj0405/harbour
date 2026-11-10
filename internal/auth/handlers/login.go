@@ -2,55 +2,47 @@ package handlers
 
 import (
 	"context"
+	"errors"
 
-	"connectrpc.com/connect"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
-	"github.com/anchoranger/harbour/internal/auth"
-	authManager "github.com/anchoranger/harbour/internal/infrastructure/auth"
+	"github.com/anchoranger/harbour/internal/auth/services"
+	"github.com/anchoranger/harbour/internal/common"
+	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 )
 
+// Login accepts user credentials to generate a JWT access and refresh token.
+// Can be used without authentication.
+//
+// Already signed in account is advised to use Refresh to generate access token instead, as
+// this will not invalidate old refresh tokens.
+// A viable fix would be to login and logout when successfully logged to in invalidate the old
+// tokens.
 func (s *AuthHandler) Login(ctx context.Context, req *authv1.LoginRequest) (*authv1.LoginResponse, error) {
-	twoFactorContext := s.auth.GetTwoFactorContext(ctx)
-
-	var (
-		authContext *authManager.UserAuthContext
-		err         error
-	)
-	switch method := req.Method.(type) {
-	case *authv1.LoginRequest_Email:
-		authContext, err = s.service.LoginWithEmailPassword(ctx, twoFactorContext, method.Email)
-	case *authv1.LoginRequest_Username:
-		authContext, err = s.service.LoginWithTenantUsername(ctx, twoFactorContext, method.Username)
-	// For now, all the methods below will NOT need 2FA
-	case *authv1.LoginRequest_SmsCode:
-		authContext, err = s.service.LoginWithSmsCode(ctx, twoFactorContext, method.SmsCode)
-	case *authv1.LoginRequest_EmailCode:
-		authContext, err = s.service.LoginWithEmailCode(ctx, twoFactorContext, method.EmailCode)
-	case *authv1.LoginRequest_AuthenticatorApp:
-		authContext, err = s.service.AuthenticateWithAuthenticatorApp(ctx, twoFactorContext, method.AuthenticatorApp)
-	case *authv1.LoginRequest_SingleUseCode:
-		authContext, err = s.service.AuthenticateWithSingleUseCode(ctx, twoFactorContext, method.SingleUseCode)
-	default:
-		return nil, connect.NewError(connect.CodeInvalidArgument, nil)
-	}
-
-	switch err := err.(type) {
-	case nil:
-	case *auth.AuthenticationFailedErr:
-		return nil, connect.NewError(connect.CodeUnauthenticated, err)
-	case *auth.AuthenticationRepeatedMethodErr:
-		return nil, connect.NewError(connect.CodeUnauthenticated, err)
-	case *auth.AuthenticationTwoFactorRequiredErr:
-		s.auth.SetTwoFactorContext(ctx, &err.Context)
-		return &authv1.LoginResponse{Status: authv1.LoginResponse_LOGIN_STATUS_TWO_FACTOR}, connect.NewError(connect.CodeUnauthenticated, err)
-	default:
-		return nil, connect.NewError(connect.CodeInternal, err)
-	}
-
-	err = s.auth.Login(ctx, authContext, req.RememberMe)
+	userClaims, err := s.service.AuthenticateWithUsernamePassword(ctx, req.TenantId, req.Username, req.Password)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+		if errors.Is(err, services.AuthenticationFailedErr) {
+			return nil, common.NewUnauthenticatedError()
+		}
+
+		return nil, common.NewInternalError()
 	}
 
-	return &authv1.LoginResponse{Status: authv1.LoginResponse_LOGIN_STATUS_SUCCESS}, nil
+	access, refresh, err := s.authManager.Generate(ctx, *userClaims)
+	if err != nil {
+		return nil, common.NewInternalError()
+	}
+
+	if userClaims.AuthenticationState == auth.AuthenticationStateTwoFactor {
+		return &authv1.LoginResponse{
+			AccessToken:  access.GetToken(),
+			RefreshToken: refresh.GetToken(),
+			TwoFactor:    true,
+		}, nil
+	}
+
+	return &authv1.LoginResponse{
+		AccessToken:  access.GetToken(),
+		RefreshToken: refresh.GetToken(),
+		TwoFactor:    false,
+	}, nil
 }

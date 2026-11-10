@@ -4,16 +4,15 @@ import (
 	"github.com/anchoranger/harbour/internal/auth/services"
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 type AuthHandler struct {
-	auth    *auth.AuthManager
-	service *services.AuthService
+	logger      *otelzap.Logger
+	authManager *auth.AuthManager
+	service     *services.AuthService
 }
 
-func NewAuthHandler(db *database.Pool, auth *auth.AuthManager) *AuthHandler {
-	return &AuthHandler{
-		auth:    auth,
-		service: &services.AuthService{Db: db},
-	}
+func NewHandler(pool *database.Pool, logger *otelzap.Logger, authManager *auth.AuthManager) *AuthHandler {
+	return &AuthHandler{logger, authManager, &services.AuthService{Pool: pool}}
 }

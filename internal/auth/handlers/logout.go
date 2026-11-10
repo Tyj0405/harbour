@@ -3,18 +3,18 @@ package handlers
 import (
 	"context"
 
-	"connectrpc.com/connect"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
+	"github.com/anchoranger/harbour/internal/common"
+	"github.com/anchoranger/harbour/internal/ctx/claims"
+	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 )
 
-func (s *AuthHandler) Logout(ctx context.Context, _ *authv1.LogoutRequest) (*authv1.LogoutResponse, error) {
-	authContext := s.auth.GetLoginContext(ctx)
-
-	err := s.auth.Logout(ctx)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+func (s *AuthHandler) Logout(ctx context.Context, req *authv1.LogoutRequest) (*authv1.LogoutResponse, error) {
+	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateRefresh) {
+		return nil, common.NewUnauthenticatedError()
 	}
-	_ = s.service.Logout(ctx, authContext)
+
+	_ = s.authManager.Logout(ctx, &req.RefreshToken)
 
 	return &authv1.LogoutResponse{}, nil
 }
