@@ -9,14 +9,15 @@ import (
 	"connectrpc.com/grpchealth/v2"
 	"connectrpc.com/grpcreflect/v2"
 	"connectrpc.com/validate"
+	"github.com/redis/go-redis/v9"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
 	"github.com/anchoranger/harbour/gen/harbour/auth/v1/authv1connect"
-	authhandler "github.com/anchoranger/harbour/internal/auth/handlers"
+	authhandler "github.com/anchoranger/harbour/internal/application/auth/handlers"
 	"github.com/anchoranger/harbour/internal/env"
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
 	"github.com/anchoranger/harbour/internal/infrastructure/interceptor"
-	"github.com/redis/go-redis/v9"
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger, global env.GlobalConfig) http.Handler {

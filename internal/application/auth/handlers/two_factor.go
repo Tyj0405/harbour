@@ -5,8 +5,8 @@ import (
 	"errors"
 
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
-	"github.com/anchoranger/harbour/internal/auth/services"
-	"github.com/anchoranger/harbour/internal/common"
+	"github.com/anchoranger/harbour/internal/application/auth/services"
+	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/ctx/claims"
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 )

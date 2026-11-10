@@ -4,7 +4,7 @@ import (
 	"context"
 
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
-	"github.com/anchoranger/harbour/internal/common"
+	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/ctx/claims"
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 )
