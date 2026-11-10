@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"connectrpc.com/connect/v2"
+
 	"github.com/anchoranger/harbour/internal/ctx/claims"
 	"github.com/anchoranger/harbour/internal/ctx/user"
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"

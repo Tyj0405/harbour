@@ -1,10 +1,11 @@
 package observability
 
 import (
-	"github.com/anchoranger/harbour/internal/env"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
+
+	"github.com/anchoranger/harbour/internal/env"
 )
 
 func InitLogger(logLevel env.LogLevel) *otelzap.Logger {

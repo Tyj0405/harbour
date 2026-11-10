@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/anchoranger/harbour/internal/env"
 	"github.com/ory/dockertest/v4"
+
+	"github.com/anchoranger/harbour/internal/env"
 )
 
 const (

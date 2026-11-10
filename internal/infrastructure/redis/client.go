@@ -3,8 +3,9 @@ package redis
 import (
 	"fmt"
 
-	"github.com/anchoranger/harbour/internal/env"
 	"github.com/redis/go-redis/v9"
+
+	"github.com/anchoranger/harbour/internal/env"
 )
 
 func GetRedis(redisConfig env.RedisConfig) *redis.Client {

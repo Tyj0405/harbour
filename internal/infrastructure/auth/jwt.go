@@ -31,8 +31,10 @@ type Token interface {
 	GetToken() string
 }
 
-type AccessToken string
-type RefreshToken string
+type (
+	AccessToken  string
+	RefreshToken string
+)
 
 func (token AccessToken) GetToken() string {
 	return string(token)
@@ -81,7 +83,6 @@ func (manager *JwtManager) Verify(tokenString Token) (*JwtClaims, error) {
 			return nil, errors.New("unexpected key type")
 		}
 	})
-
 	if err != nil {
 		return nil, fmt.Errorf("invalid token: %w", err)
 	}

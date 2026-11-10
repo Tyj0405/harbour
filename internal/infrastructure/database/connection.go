@@ -4,10 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/anchoranger/harbour/internal/env"
-	"github.com/anchoranger/harbour/internal/infrastructure/database/migrate"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/anchoranger/harbour/internal/env"
+	"github.com/anchoranger/harbour/internal/infrastructure/database/migrate"
 )
 
 type Pool struct {

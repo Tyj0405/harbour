@@ -8,10 +8,11 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
-	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
-	"github.com/anchoranger/harbour/internal/infrastructure/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
+
+	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	"github.com/anchoranger/harbour/internal/infrastructure/database"
 )
 
 type AuthManager struct {

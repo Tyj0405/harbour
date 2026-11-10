@@ -8,9 +8,10 @@ import (
 	"math/big"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
-	"github.com/jackc/pgx/v5"
 )
 
 func generateSixDigitCode() (string, error) {
@@ -79,7 +80,7 @@ func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, email s
 	return err
 }
 
-func (s *AuthService) GetTwoFactorMethods(ctx context.Context, tenantId int64, userID int64) (*authv1.GetTwoFactorResponse, error) {
+func (s *AuthService) GetTwoFactorMethods(ctx context.Context, tenantId, userID int64) (*authv1.GetTwoFactorResponse, error) {
 	authMethods, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetUserAuthenticationMethodsRow, error) {
 		queries := models.New(tx)
 

@@ -3,9 +3,10 @@ package bootstrap
 import (
 	"context"
 
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
 	"github.com/anchoranger/harbour/internal/env"
 	"github.com/anchoranger/harbour/internal/infrastructure/observability"
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 type ObservabilityResults struct {

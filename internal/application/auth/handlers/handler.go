@@ -1,10 +1,11 @@
 package handlers
 
 import (
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
 	"github.com/anchoranger/harbour/internal/application/auth/services"
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 type AuthHandler struct {
