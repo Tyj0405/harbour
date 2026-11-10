@@ -15,7 +15,7 @@ import (
 )
 
 func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tenantIdentifier, username, password string) (*auth.UserClaims, error) {
-	tenant, err := s.Pool.WithRootSchema(ctx, func(ctx context.Context, tx pgx.Tx) (*rootmodels.Tenant, error) {
+	tenant, err := s.pool.WithRootSchema(ctx, func(ctx context.Context, tx pgx.Tx) (*rootmodels.Tenant, error) {
 		queries := rootmodels.New(tx)
 
 		return queries.GetTenantByIdentifier(ctx, tenantIdentifier)
@@ -28,7 +28,7 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 		return nil, err
 	}
 
-	user, err := s.Pool.WithTenantSchema(ctx, tenant.ID, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+	user, err := s.pool.WithTenantSchema(ctx, tenant.ID, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
 		user, err := queries.GetUserByUsername(ctx, username)
@@ -96,7 +96,7 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 }
 
 func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int64, phoneNumber, code string) (*auth.UserClaims, error) {
-	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
 		user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
@@ -141,7 +141,7 @@ func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int6
 }
 
 func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId int64, email, code string) (*auth.UserClaims, error) {
-	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 		user, err := queries.GetUserByEmail(ctx, &email)
 		if err != nil {
@@ -185,7 +185,7 @@ func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId in
 }
 
 func (s *AuthService) AuthenticateWithAuthenticatorApp(ctx context.Context, tenantId, userId int64, code string) (*auth.UserClaims, error) {
-	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
 		authenticatorApp, err := queries.GetUserAuthenticatorApp(ctx, userId)
@@ -217,7 +217,7 @@ func (s *AuthService) AuthenticateWithAuthenticatorApp(ctx context.Context, tena
 }
 
 func (s *AuthService) AuthenticateWithSingleUseCode(ctx context.Context, tenantId, userId int64, code string) (*auth.UserClaims, error) {
-	user, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
 		has, err := queries.UseBackupCode(ctx, &models.UseBackupCodeParams{UserID: userId, Code: code})

@@ -15,5 +15,5 @@ type AuthHandler struct {
 }
 
 func NewHandler(pool *database.Pool, logger *otelzap.Logger, authManager *auth.AuthManager) *AuthHandler {
-	return &AuthHandler{logger, authManager, &services.AuthService{Pool: pool}}
+	return &AuthHandler{logger, authManager, services.NewService(pool)}
 }

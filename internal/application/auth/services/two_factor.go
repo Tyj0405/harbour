@@ -23,7 +23,7 @@ func generateSixDigitCode() (string, error) {
 }
 
 func (s *AuthService) SendSmsCode(ctx context.Context, tenantId int64, phoneNumber string) error {
-	_, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
 		user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
@@ -52,7 +52,7 @@ func (s *AuthService) SendSmsCode(ctx context.Context, tenantId int64, phoneNumb
 }
 
 func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, email string) error {
-	_, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
 		user, err := queries.GetUserByEmail(ctx, &email)
@@ -81,7 +81,7 @@ func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, email s
 }
 
 func (s *AuthService) GetTwoFactorMethods(ctx context.Context, tenantId, userID int64) (*authv1.GetTwoFactorResponse, error) {
-	authMethods, err := s.Pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetUserAuthenticationMethodsRow, error) {
+	authMethods, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetUserAuthenticationMethodsRow, error) {
 		queries := models.New(tx)
 
 		return queries.GetUserAuthenticationMethods(ctx, userID)
