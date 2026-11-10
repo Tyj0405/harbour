@@ -1,4 +1,4 @@
-package infrastructure
+package observability
 
 import (
 	"github.com/anchoranger/harbour/internal/env"
