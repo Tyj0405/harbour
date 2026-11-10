@@ -12,6 +12,9 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
+	"github.com/anchoranger/harbour/gen/harbour/tenant/v1/tenantv1connect"
+	tenanthandler "github.com/anchoranger/harbour/internal/application/tenant/handlers"
+
 	"github.com/anchoranger/harbour/gen/harbour/auth/v1/authv1connect"
 	authhandler "github.com/anchoranger/harbour/internal/application/auth/handlers"
 	"github.com/anchoranger/harbour/internal/env"
@@ -46,6 +49,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	}
 	grpchealth.Register(server, checker)
 	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager))
+	tenantv1connect.RegisterTenantServiceHandler(server, tenanthandler.NewHandler(pool, logger))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)

@@ -35,3 +35,8 @@ WHERE phone_number = $1;
 UPDATE users
 SET jwt_version = MOD(jwt_version + 1, 100)
 WHERE id = $1;
+
+-- name: InsertUser :one
+INSERT INTO users (username, email, display_name, phone_number, hashed_password)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id;

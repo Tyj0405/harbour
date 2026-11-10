@@ -15,3 +15,8 @@ WHERE id = $1;
 SELECT *
 FROM tenants
 WHERE identifier = $1;
+
+-- name: InsertTenant :one
+INSERT INTO tenants (identifier, name)
+VALUES ($1, $2)
+RETURNING id;
