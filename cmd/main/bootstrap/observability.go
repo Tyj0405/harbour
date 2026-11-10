@@ -3,9 +3,10 @@ package bootstrap
 import (
 	"context"
 
-	"github.com/anchoranger/harbour/internal/infrastructure"
-	"github.com/anchoranger/harbour/pkg/env"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
+	"github.com/anchoranger/harbour/internal/env"
+	"github.com/anchoranger/harbour/internal/infrastructure/observability"
 )
 
 type ObservabilityResults struct {
@@ -14,13 +15,9 @@ type ObservabilityResults struct {
 	MeterShutdownHandler  func(context.Context) error
 }
 
-func GetObservability(_ context.Context, conf *env.ObservabilityConfig) ObservabilityResults {
-	if conf == nil {
-		panic("observability config is nil")
-	}
-
+func GetObservability(_ context.Context, conf env.ObservabilityConfig) ObservabilityResults {
 	resp := ObservabilityResults{
-		Logger: infrastructure.InitLogger(conf.LogLevel),
+		Logger: observability.InitLogger(conf.LogLevel),
 	}
 
 	if !conf.Enabled {

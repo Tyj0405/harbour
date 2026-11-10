@@ -1,6 +1,7 @@
 services:
   harbour-server:
     environment:
+      ENVIRONMENT: "development"
       OTEL_LOG_LEVEL: "development"
       OTEL_LOG_STDOUT: true
     ports:

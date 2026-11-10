@@ -3,19 +3,17 @@ package bootstrap
 import (
 	"context"
 
-	"github.com/anchoranger/harbour/internal/infrastructure"
-	"github.com/anchoranger/harbour/pkg/env"
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
+	"github.com/anchoranger/harbour/internal/env"
+	redis2 "github.com/anchoranger/harbour/internal/infrastructure/redis"
 )
 
-func GetRedis(_ context.Context, logger *otelzap.Logger, config *env.RedisConfig) *redis.Client {
+func GetRedis(_ context.Context, logger *otelzap.Logger, config env.RedisConfig) *redis.Client {
 	if logger == nil {
 		panic("logger is nil")
 	}
-	if config == nil {
-		panic("redis config is nil")
-	}
 
-	return infrastructure.GetRedis(config)
+	return redis2.GetRedis(config)
 }

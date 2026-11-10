@@ -5,13 +5,16 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"time"
 
-	"connectrpc.com/grpchealth"
-	"github.com/anchoranger/harbour"
-	"github.com/anchoranger/harbour/cmd/main/bootstrap"
-	"github.com/anchoranger/harbour/pkg/env"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"connectrpc.com/grpchealth/v2"
 	"github.com/redis/go-redis/v9"
 	"github.com/urfave/cli/v3"
+
+	"github.com/anchoranger/harbour/cmd/main/bootstrap"
+	"github.com/anchoranger/harbour/internal/env"
 )
 
 func main() {
@@ -23,38 +26,21 @@ func main() {
 				Name:  "seed",
 				Usage: "Run the database migration and seeding",
 				Flags: []cli.Flag{
-					&cli.StringFlag{
-						Name:  "host",
-						Value: "localhost",
-					},
-					&cli.IntFlag{
-						Name:  "port",
-						Value: 5432,
-					},
-					&cli.StringFlag{
-						Name: "name",
-					},
-					&cli.StringFlag{
-						Name: "username",
-					},
-					&cli.StringFlag{
-						Name: "password",
+					&cli.StringSliceFlag{
+						Name:  "tenant",
+						Usage: "Tenant schema to initialize.",
 					},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
-					dbArgs := harbour.DatabaseArgs{
-						Host:     cmd.String("host"),
-						Port:     cmd.Int("port"),
-						DbName:   cmd.String("name"),
-						Username: cmd.String("username"),
-						Password: cmd.String("password"),
-					}
-					db, err := dbArgs.Open()
-					if err != nil {
-						return err
+					conf := env.LoadGlobalConfig()
+
+					bootstrap.RunRootMigration(conf.Database)
+
+					for _, schema := range cmd.StringSlice("tenant") {
+						bootstrap.RunTenantMigration(conf.Database, schema)
 					}
 
-					return harbour.Migrate(db)
+					return nil
 				},
 			},
 			{
@@ -67,22 +53,22 @@ func main() {
 					},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
-					var (
-						host = cmd.StringArg("host")
-					)
+					host := cmd.StringArg("host")
 
 					conf := env.LoadGlobalConfig()
 
-					observability := bootstrap.GetObservability(ctx, &conf.Observability)
+					observability := bootstrap.GetObservability(ctx, conf.Observability)
 					logger := observability.Logger
 
-					pool := bootstrap.GetDatabase(ctx, logger, &conf.Database)
+					pool := bootstrap.GetDatabase(ctx, logger, conf.Database)
 					defer pool.Close()
 
-					redisClient := bootstrap.GetRedis(ctx, logger, &conf.Redis)
+					redisClient := bootstrap.GetRedis(ctx, logger, conf.Redis)
 					defer func(redis *redis.Client) { _ = redis.Close() }(redisClient)
 
-					handler := bootstrap.GetHandler(ctx, logger, pool, redisClient, &conf)
+					bootstrap.RunRootMigration(conf.Database)
+
+					handler := bootstrap.GetHandler(ctx, pool, redisClient, logger, conf)
 
 					p := new(http.Protocols)
 					p.SetHTTP1(true)
@@ -92,6 +78,9 @@ func main() {
 						Addr:      host,
 						Handler:   handler,
 						Protocols: p,
+						// https://blog.cloudflare.com/the-complete-guide-to-golang-net-http-timeouts/
+						ReadTimeout:  5 * time.Second,
+						WriteTimeout: 10 * time.Second,
 					}
 
 					logger.Info(fmt.Sprintf("... Listening on %s", host))
@@ -116,8 +105,9 @@ func main() {
 						service = cmd.StringArg("service")
 					)
 
-					client := grpchealth.NewClient(http.DefaultClient, url)
-					res, err := client.Check(context.Background(), &grpchealth.CheckRequest{Service: service})
+					client := connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url))
+					healthcheck := grpchealth.NewClient(client)
+					res, err := healthcheck.Check(context.Background(), &grpchealth.CheckRequest{Service: service})
 					if err == nil {
 						fmt.Println(res)
 					}
