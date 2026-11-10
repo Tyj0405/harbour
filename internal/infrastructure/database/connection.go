@@ -42,6 +42,32 @@ func (p *Pool) BeginWithSchema(ctx context.Context, schema string) (pgx.Tx, erro
 	return tx, nil
 }
 
+func (p *Pool) WithSchema[K any](ctx context.Context, schema string, fn func(ctx context.Context, tx pgx.Tx) (K, error)) (K, error) {
+	var ret K
+
+	tx, err := p.BeginWithSchema(ctx, schema)
+	if err != nil {
+		return ret, err
+	}
+
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	ret, err = fn(ctx, tx)
+	if err != nil {
+		return ret, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return ret, fmt.Errorf("commit tenant tx: %w", err)
+	}
+
+	return ret, nil
+}
+
 func ConvertTenantIdToSchemaName(tenantId int64) string {
 	return fmt.Sprintf("t%d", tenantId)
 }
@@ -50,10 +76,18 @@ func ConvertTenantIdToSchemaName(tenantId int64) string {
  Utility functions
 */
 
-// BeginWithTenant creates a new transaction and automatically alter schema to the tenant schema.
+// BeginWithTenantSchema creates a new transaction and automatically alter schema to the tenant schema.
 // See BeginWithSchema.
-func (p *Pool) BeginWithTenant(ctx context.Context, tenantId int64) (pgx.Tx, error) {
+func (p *Pool) BeginWithTenantSchema(ctx context.Context, tenantId int64) (pgx.Tx, error) {
 	return p.BeginWithSchema(ctx, ConvertTenantIdToSchemaName(tenantId))
+}
+
+func (p *Pool) WithTenantSchema[K any](ctx context.Context, tenantId int64, fn func(ctx context.Context, tx pgx.Tx) (K, error)) (K, error) {
+	return p.WithSchema(ctx, ConvertTenantIdToSchemaName(tenantId), fn)
+}
+
+func (p *Pool) WithRootSchema[K any](ctx context.Context, fn func(ctx context.Context, tx pgx.Tx) (K, error)) (K, error) {
+	return p.WithSchema(ctx, "root", fn)
 }
 
 // CreateTenantSchema initializes the base multitenant schema with the schema name.
