@@ -166,7 +166,7 @@ create table unit_of_measures
     description  text not null
 );
 
-create table cargos
+`create table cargos`
 (
     id                 bigserial
         primary key,
