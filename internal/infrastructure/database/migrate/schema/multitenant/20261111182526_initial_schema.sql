@@ -5,7 +5,7 @@ create type navigation_status as enum ('underway', 'docking', 'anchored', 'moore
 
 create type policy_action as enum ('allow', 'deny');
 
-create type task_status as enum ('pending', 'ongoing', 'completed', 'not_completed');
+create type task_status as enum ('pending', 'ongoing', 'completed', 'incomplete');
 
 create type terminal_type as enum ('cargo', 'passenger');
 
@@ -128,6 +128,8 @@ create table shipping_labels
 (
     id                  bigserial
         primary key,
+    port_id             bigint      not null
+        references ports,
     company_id          bigint      not null
         references companies,
     shipping_company_id bigint      not null
@@ -218,13 +220,16 @@ create table users
 (
     id                  bigserial
         primary key,
-    username            text                                  not null,
+    username            text                                  not null
+        unique,
     email               varchar(254)
         unique,
+    display_name        varchar(50),
     phone_number        text
         unique,
     hashed_password     text,
     two_factor_required boolean     default FALSE             not null,
+    jwt_version         integer     default 0                 not null,
     created_at          timestamptz default CURRENT_TIMESTAMP not null
 );
 
@@ -309,6 +314,29 @@ create table company_profile_images
     file_id    bigint not null
         references files,
     primary key (company_id, file_id)
+);
+
+create table notifications
+(
+    id         bigserial
+        primary key,
+    title      text                                  not null,
+    content    text                                  not null,
+    created_by bigint                                not null
+        references users,
+    created_at timestamptz default CURRENT_TIMESTAMP not null
+);
+
+create table notification_dispatches
+(
+    notification_id bigint                                not null
+        references notifications,
+    user_id         bigint                                not null
+        references users,
+    is_important    boolean     default FALSE             not null,
+    sent_at         timestamptz default CURRENT_TIMESTAMP not null,
+    read_at         timestamptz,
+    primary key (notification_id, user_id)
 );
 
 create table port_default_dashboard_preferences
@@ -440,9 +468,8 @@ create table vessels
 
 create table onloading_labels
 (
-    id                bigserial
-        primary key,
     shipping_label_id bigint      not null
+        primary key
         references shipping_labels,
     vessel_id         bigint      not null
         references vessels,
@@ -474,9 +501,8 @@ create table onloading_list_item_images
 
 create table unloading_labels
 (
-    id                bigserial
-        primary key,
     shipping_label_id bigint      not null
+        primary key
         references shipping_labels,
     vessel_id         bigint      not null
         references vessels,
@@ -658,134 +684,134 @@ create table warehouse_cargos
 );
 
 -- +goose Down
-drop type incident_status;
+drop type incident_status cascade;
 
-drop type navigation_status;
+drop type navigation_status cascade;
 
-drop type policy_action;
+drop type policy_action cascade;
 
-drop type task_status;
+drop type task_status cascade;
 
-drop type terminal_type;
+drop type terminal_type cascade;
 
-drop type vessel_type;
+drop type vessel_type cascade;
 
-drop table authenticator_apps;
+drop table authenticator_apps cascade;
 
-drop table backup_codes;
+drop table backup_codes cascade;
 
-drop table berth_supported_vessel_types;
+drop table berth_supported_vessel_types cascade;
 
-drop table company_addresses;
+drop table company_addresses cascade;
 
-drop table company_profile_images;
+drop table company_profile_images cascade;
 
-drop table container_cargos;
+drop table container_cargos cascade;
 
-drop table container_yard_containers;
+drop table container_yard_containers cascade;
 
-drop table container_yards;
+drop table container_yards cascade;
 
-drop table dashboard_layouts;
+drop table dashboard_layouts cascade;
 
-drop table dashboard_components;
+drop table dashboard_components cascade;
 
-drop table email_codes;
+drop table email_codes cascade;
 
-drop table email_passwords;
+drop table email_passwords cascade;
 
-drop table incident_log_images;
+drop table incident_log_images cascade;
 
-drop table incident_logs;
+drop table incident_logs cascade;
 
-drop table incidents;
+drop table incidents cascade;
 
-drop table liquid_tanks;
+drop table liquid_tanks cascade;
 
-drop table notification_dispatches;
+drop table notification_dispatches cascade;
 
-drop table notifications;
+drop table notifications cascade;
 
-drop table onloading_list_item_images;
+drop table onloading_list_item_images cascade;
 
-drop table onloading_list_items;
+drop table onloading_list_items cascade;
 
-drop table onloading_labels;
+drop table onloading_labels cascade;
 
-drop table port_default_dashboard_preferences;
+drop table port_default_dashboard_preferences cascade;
 
-drop table roles_policies;
+drop table roles_policies cascade;
 
-drop table resource_policies;
+drop table resource_policies cascade;
 
-drop table resources;
+drop table resources cascade;
 
-drop table roles;
+drop table roles cascade;
 
-drop table shipping_list_item_images;
+drop table shipping_list_item_images cascade;
 
-drop table shipping_list_items;
+drop table shipping_list_items cascade;
 
-drop table shipping_routes;
+drop table shipping_routes cascade;
 
-drop table addresses;
+drop table addresses cascade;
 
-drop table sms_codes;
+drop table sms_codes cascade;
 
-drop table task_logs;
+drop table task_logs cascade;
 
-drop table tasks;
+drop table tasks cascade;
 
-drop table temporary_one_time_codes;
+drop table temporary_one_time_codes cascade;
 
-drop table unit_of_measure_conversions;
+drop table unit_of_measure_conversions cascade;
 
-drop table unloading_list_item_images;
+drop table unloading_list_item_images cascade;
 
-drop table files;
+drop table files cascade;
 
-drop table unloading_list_items;
+drop table unloading_list_items cascade;
 
-drop table unloading_labels;
+drop table unloading_labels cascade;
 
-drop table shipping_labels;
+drop table shipping_labels cascade;
 
-drop table user_dashboard_preferences;
+drop table user_dashboard_preferences cascade;
 
-drop table dashboard;
+drop table dashboard cascade;
 
-drop table username_passwords;
+drop table username_passwords cascade;
 
-drop table users;
+drop table users cascade;
 
-drop table vessel_containers;
+drop table vessel_containers cascade;
 
-drop table containers;
+drop table containers cascade;
 
-drop table container_standardized_sizes;
+drop table container_standardized_sizes cascade;
 
-drop table vessel_navigation_status;
+drop table vessel_navigation_status cascade;
 
-drop table anchorages;
+drop table anchorages cascade;
 
-drop table berths;
+drop table berths cascade;
 
-drop table channels;
+drop table channels cascade;
 
-drop table vessels;
+drop table vessels cascade;
 
-drop table companies;
+drop table companies cascade;
 
-drop table warehouse_cargos;
+drop table warehouse_cargos cascade;
 
-drop table cargos;
+drop table cargos cascade;
 
-drop table unit_of_measures;
+drop table unit_of_measures cascade;
 
-drop table warehouses;
+drop table warehouses cascade;
 
-drop table wharfs;
+drop table wharfs cascade;
 
-drop table terminals;
+drop table terminals cascade;
 
-drop table ports;
+drop table ports cascade;

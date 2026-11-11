@@ -1,6 +1,7 @@
 CREATE TABLE shipping_labels
 (
     id                  bigserial PRIMARY KEY,
+    port_id             bigint      NOT NULL REFERENCES ports (id),
     company_id          bigint      NOT NULL REFERENCES companies (id),
     shipping_company_id bigint      NOT NULL REFERENCES companies (id),
     remarks             text,
