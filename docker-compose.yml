@@ -28,12 +28,12 @@ services:
       retries: 5
       start_period: 30s
   harbour-db:
-    build: db
+    image: postgis/postgis:18-3.7-alpine
     environment:
       POSTGRES_USER: ${DATABASE_USER:-harbour}
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Postgres password required}
     volumes:
-      - ./var/pgdata:/bst/lin/postgresql
+      - ./var/pgdata:/var/lib/postgresql
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready", "-d", "db_prod" ]
       interval: 30s

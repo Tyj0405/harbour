@@ -5,8 +5,8 @@
     <parameters value="server" />
     <kind value="PACKAGE" />
     <package value="github.com/anchoranger/harbour/cmd/main" />
-    <directory value="$PROJECT_DIR$/cmd/server" />
-    <filePath value="$PROJECT_DIR$/../harbour|$PROJECT_DIR$/cmd/server/server.go" />
+    <directory value="$PROJECT_DIR$" />
+    <filePath value="$PROJECT_DIR$" />
     <method v="2" />
   </configuration>
 </component>

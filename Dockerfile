@@ -1,4 +1,4 @@
-FROM --platform=${BUILDPLATFORM} golang:1.26 AS build
+FROM --platform=${BUILDPLATFORM} golang:1.27 AS build
 
 WORKDIR /app
 
@@ -12,6 +12,7 @@ RUN buf generate
 
 COPY --from=sqlc/sqlc:latest /workspace/sqlc /go/bin/sqlc
 COPY db ./db
+COPY internal/infrastructure/database/migrate/schema ./internal/infrastructure/database/migrate/schema
 COPY sqlc.yaml ./
 RUN sqlc generate
 
