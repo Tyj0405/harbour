@@ -2,7 +2,7 @@
   <configuration default="false" name="go test" type="GoTestRunConfiguration" factoryName="Go Test">
     <module name="harbour" />
     <working_directory value="$PROJECT_DIR$" />
-    <kind value="PACKAGE" />
+    <kind value="DIRECTORY" />
     <package value="github.com/anchoranger/harbour" />
     <directory value="$PROJECT_DIR$" />
     <filePath value="$PROJECT_DIR$" />
