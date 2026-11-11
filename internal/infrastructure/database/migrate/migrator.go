@@ -46,7 +46,17 @@ type TenantMigrator struct {
 }
 
 func open(dbConfig env.DatabaseConfig, schema string) (*sql.DB, error) {
-	return sql.Open("pgx", dbConfig.AsPostgresDsn()+" search_path="+schema)
+	db, err := sql.Open("pgx", dbConfig.AsPostgresDsn())
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = db.Exec(fmt.Sprintf("SET search_path TO \"%s\", public, extensions, gis;", schema))
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	return db, nil
 }
 
 func createSchema(db *sql.DB, schema string) error {
