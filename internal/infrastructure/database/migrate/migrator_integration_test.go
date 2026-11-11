@@ -1,12 +1,15 @@
 package migrate
 
 import (
+	"database/sql"
 	"fmt"
 	"strconv"
 	"testing"
 	"time"
 
 	"github.com/ory/dockertest/v4"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/anchoranger/harbour/internal/env"
 )
@@ -63,6 +66,26 @@ func TestMigrate(t *testing.T) {
 	dbConfig := createTestDatabase(t, pool)
 	t.Logf("connection config: %v", dbConfig)
 
+	var (
+		db  *sql.DB
+		err error
+	)
+
+	t.Log("Waiting PostgreSQL to be ready")
+	if err := pool.Retry(t.Context(), 30*time.Second, func() error {
+		db, err = sql.Open("pgx", dbConfig.AsPostgresDsn())
+		return db.Ping()
+	}); err != nil {
+		t.Fatalf("Could not connect: %v", err)
+	}
+
+	// Query PostgreSQL version
+	var version string
+	if err := db.QueryRow("SELECT version()").Scan(&version); err != nil {
+		t.Fatalf("Query failed: %v", err)
+	}
+	t.Logf("PostgreSQL version: %s", version)
+
 	t.Log("Creating Migrators")
 	rootMigrator, tenantMigrator, err := createMigrators(dbConfig)
 	if err != nil {
@@ -72,20 +95,6 @@ func TestMigrate(t *testing.T) {
 		_ = rootMigrator.Close()
 		_ = tenantMigrator.Close()
 	})
-
-	t.Log("Waiting PostgreSQL to be ready")
-	if err := pool.Retry(t.Context(), 30*time.Second, func() error {
-		return rootMigrator.db.Ping()
-	}); err != nil {
-		t.Fatalf("Could not connect: %v", err)
-	}
-
-	// Query PostgreSQL version
-	var version string
-	if err := rootMigrator.db.QueryRow("SELECT version()").Scan(&version); err != nil {
-		t.Fatalf("Query failed: %v", err)
-	}
-	t.Logf("PostgreSQL version: %s", version)
 
 	t.Log("Running root migrations")
 	if err := rootMigrator.CreateSchema(); err != nil {
