@@ -20,13 +20,26 @@ overrides:
       nullable: true
 sql:
   - engine: "postgresql"
-    queries: "db/schemas/*"
-    schema: "db/migrations"
+    queries: "db/root/*"
+    schema: "internal/infrastructure/database/migrate/schema/root"
     gen:
       go:
-        package: "dbsqlc"
+        package: "models"
+        out: "gen/dbsqlc/root"
         sql_package: "pgx/v5"
-        out: "gen/dbsqlc"
         emit_pointers_for_null_types: true
         emit_params_struct_pointers: true
         emit_result_struct_pointers: true
+
+  - engine: "postgresql"
+    queries: "db/multitenant/*"
+    schema: "internal/infrastructure/database/migrate/schema/multitenant"
+    gen:
+      go:
+        package: "models"
+        out: "gen/dbsqlc/multitenant"
+        sql_package: "pgx/v5"
+        emit_pointers_for_null_types: true
+        emit_params_struct_pointers: true
+        emit_result_struct_pointers: true
+

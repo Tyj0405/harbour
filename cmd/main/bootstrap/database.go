@@ -3,19 +3,20 @@ package bootstrap
 import (
 	"context"
 
-	"github.com/anchoranger/harbour/internal/infrastructure"
-	"github.com/anchoranger/harbour/pkg/env"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
+	"github.com/anchoranger/harbour/internal/env"
+	"github.com/anchoranger/harbour/internal/infrastructure/database"
 )
 
-func GetDatabase(ctx context.Context, logger *otelzap.Logger, conf *env.DatabaseConfig) *pgxpool.Pool {
+func GetDatabase(ctx context.Context, logger *otelzap.Logger, conf env.DatabaseConfig) *database.Pool {
 	if logger == nil {
 		panic("logger is nil")
 	}
-	if conf == nil {
-		panic("database config is nil")
+
+	pool, err := database.New(ctx, conf)
+	if err != nil {
+		panic("Database cant be opened.")
 	}
-	pool := infrastructure.GetPostgresDatabase(ctx, conf)
 	return pool
 }
