@@ -106,24 +106,6 @@ create table channels
         references ports
 );
 
-create table resources
-(
-    id          bigserial
-        primary key,
-    name        text not null,
-    description text not null
-);
-
-create table resource_policies
-(
-    id          bigserial
-        primary key,
-    name        text   not null,
-    description text   not null,
-    resource_id bigint not null
-        references resources
-);
-
 create table shipping_labels
 (
     id                  bigserial
@@ -271,8 +253,7 @@ create table dashboard_layouts
         primary key,
     dashboard_id bigint not null
         references dashboard,
-    component_id bigint not null
-        references dashboard_components,
+    component    varchar(50) not null,
     title        text   not null,
     data         json   not null
 );
@@ -362,15 +343,12 @@ create table roles_policies
 (
     role_id     bigint                                not null
         references roles,
-    policy_id   bigint                                not null
-        references resource_policies,
-    sequence_no int                                   not null
-        check (sequence_no > 0),
+    resource    varchar(50)                           not null,
     action      policy_action                         not null,
     created_by  bigint                                not null
         references users,
     created_at  timestamptz default CURRENT_TIMESTAMP not null,
-    primary key (role_id, policy_id, sequence_no)
+    primary key (role_id, resource)
 );
 
 create table shipping_list_item_images
@@ -714,8 +692,6 @@ drop table container_yards cascade;
 
 drop table dashboard_layouts cascade;
 
-drop table dashboard_components cascade;
-
 drop table email_codes cascade;
 
 drop table email_passwords cascade;
@@ -741,10 +717,6 @@ drop table onloading_labels cascade;
 drop table port_default_dashboard_preferences cascade;
 
 drop table roles_policies cascade;
-
-drop table resource_policies cascade;
-
-drop table resources cascade;
 
 drop table roles cascade;
 
