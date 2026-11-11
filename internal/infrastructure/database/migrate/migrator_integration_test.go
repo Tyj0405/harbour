@@ -18,10 +18,8 @@ const (
 )
 
 func createTestDatabase(t *testing.T, pool dockertest.Pool) env.DatabaseConfig {
-	postgres := pool.BuildAndRunT(t, "harbour-db",
-		&dockertest.BuildOptions{
-			ContextDir: "../../../../db",
-		},
+	postgres := pool.RunT(t, "postgis/postgis",
+		dockertest.WithTag("18-3.7-alpine"),
 		dockertest.WithEnv([]string{
 			fmt.Sprintf("POSTGRES_USER=%s", testUsername),
 			fmt.Sprintf("POSTGRES_PASSWORD=%s", testPassword),
