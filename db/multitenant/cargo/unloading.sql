@@ -1,7 +1,6 @@
 CREATE TABLE unloading_labels
 (
-    id                bigserial PRIMARY KEY,
-    shipping_label_id bigint      NOT NULL REFERENCES shipping_labels (id),
+    shipping_label_id bigint      NOT NULL REFERENCES shipping_labels (id) PRIMARY KEY,
     vessel_id         bigint      NOT NULL REFERENCES vessels (id),
     remarks           text,
     created_at        timestamptz NOT NULL
@@ -10,7 +9,7 @@ CREATE TABLE unloading_labels
 CREATE TABLE unloading_list_items
 (
     id                 bigserial PRIMARY KEY,
-    unloading_label_id bigint NOT NULL REFERENCES unloading_labels (id),
+    unloading_label_id bigint NOT NULL REFERENCES unloading_labels (shipping_label_id),
     cargo_id           bigint NOT NULL REFERENCES cargos (id),
     remarks            text,
     UNIQUE (unloading_label_id, cargo_id)
