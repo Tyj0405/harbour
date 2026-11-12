@@ -31,6 +31,32 @@ CREATE TABLE incident_log_images
     PRIMARY KEY (incident_log_id, file_id)
 );
 
+-- Total records for offset pagination. The latest status is derived from the newest log.
+-- name: CountIncidents :one
+SELECT COUNT(*)::bigint
+FROM incidents i
+         JOIN ports p ON p.id = i.port_id
+         JOIN users u ON u.id = i.created_by
+         LEFT JOIN berths b ON b.id = i.berth_id
+         LEFT JOIN wharfs w ON w.id = i.wharf_id
+         LEFT JOIN terminals t ON t.id = i.terminal_id
+         JOIN LATERAL (
+    SELECT il.status
+    FROM incident_logs il
+    WHERE il.incident_id = i.id
+    ORDER BY il.created_at DESC, il.id DESC
+    LIMIT 1
+    ) latest_log ON TRUE
+WHERE (COALESCE(cardinality(sqlc.arg(port_ids)::bigint[]), 0) = 0 OR
+       i.port_id = ANY (sqlc.arg(port_ids)::bigint[]))
+  AND (COALESCE(cardinality(sqlc.arg(latest_statuses)::incident_status[]), 0) = 0 OR
+       latest_log.status = ANY (sqlc.arg(latest_statuses)::incident_status[]))
+  AND (COALESCE(cardinality(sqlc.arg(created_by_user_ids)::bigint[]), 0) = 0 OR
+       i.created_by = ANY (sqlc.arg(created_by_user_ids)::bigint[]))
+  AND (sqlc.arg(search_query)::text = '' OR
+       concat_ws(' ', i.description, p.name, b.name, w.name, t.name, u.username)
+           ILIKE '%' || sqlc.arg(search_query)::text || '%');
+
 -- Incident list data. The latest status is derived from the newest log.
 -- name: ListIncidents :many
 SELECT i.id,
@@ -72,7 +98,6 @@ WHERE (COALESCE(cardinality(sqlc.arg(port_ids)::bigint[]), 0) = 0 OR
   AND (sqlc.arg(search_query)::text = '' OR
        concat_ws(' ', i.description, p.name, b.name, w.name, t.name, u.username)
            ILIKE '%' || sqlc.arg(search_query)::text || '%')
-  AND (sqlc.arg(before_id)::bigint = 0 OR i.id < sqlc.arg(before_id)::bigint)
 GROUP BY i.id,
          p.name,
          b.name,
@@ -81,7 +106,8 @@ GROUP BY i.id,
          u.username,
          latest_log.status
 ORDER BY i.id DESC
-LIMIT sqlc.arg(result_limit)::integer;
+LIMIT sqlc.arg(result_limit)::integer
+OFFSET sqlc.arg(result_offset)::bigint;
 
 -- name: GetIncidentSummary :one
 SELECT i.id,
