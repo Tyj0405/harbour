@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"time"
 
+	authmodel "github.com/anchoranger/harbour/internal/auth"
 	"github.com/golang-jwt/jwt/v5"
 )
 
 type JwtClaims struct {
-	User UserClaims
+	User authmodel.UserClaims
 	jwt.RegisteredClaims
 }
 
@@ -48,7 +49,7 @@ func NewJwtManager(config JwtConfiguration) *JwtManager {
 	return &JwtManager{config}
 }
 
-func (manager *JwtManager) Generate(params UserClaims) (AccessToken, RefreshToken, error) {
+func (manager *JwtManager) Generate(params authmodel.UserClaims) (AccessToken, RefreshToken, error) {
 	accessToken := jwt.NewWithClaims(jwt.SigningMethodHS256, JwtClaims{
 		ExpiresAt: jwt.NewNumericDate(time.Now().Add(manager.AccessToken.ExpireIn)),
 		User:      params,
