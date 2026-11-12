@@ -68,11 +68,10 @@ func (context *UserAuthenticationContext) CanAction(resourcePolicy ResourcePolic
 	for _, role := range context.Roles {
 		for _, policy := range role.Policies {
 			if policy.Resource == resourcePolicy {
-				if policy.Action == models.PolicyActionAllow {
-					// Explicit allow
+				switch policy.Action {
+				case models.PolicyActionAllow:
 					allowed = true
-				} else if policy.Action == models.PolicyActionDeny {
-					// Explicit deny
+				case models.PolicyActionDeny:
 					return false
 				}
 			}

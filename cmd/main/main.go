@@ -76,6 +76,7 @@ func main() {
 
 					var s *http.Server
 					if conf.Environment == env.DevEnvironment {
+						// nolint:gosec // intentional lack of read and write timeout for dev environment for debugger
 						s = &http.Server{
 							Addr:      host,
 							Handler:   handler,

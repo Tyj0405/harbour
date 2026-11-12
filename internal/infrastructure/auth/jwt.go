@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	authmodel "github.com/anchoranger/harbour/internal/auth"
 	"github.com/golang-jwt/jwt/v5"
+
+	authmodel "github.com/anchoranger/harbour/internal/auth"
 )
 
 type JwtClaims struct {
