@@ -1,10 +1,3 @@
-CREATE TABLE dashboard_components
-(
-    id          bigserial PRIMARY KEY,
-    name        text NOT NULL,
-    description text NOT NULL
-);
-
 CREATE TABLE dashboard
 (
     id         bigserial PRIMARY KEY,
@@ -15,11 +8,11 @@ CREATE TABLE dashboard
 
 CREATE TABLE dashboard_layouts
 (
-    id           bigserial PRIMARY KEY,
-    dashboard_id bigint NOT NULL REFERENCES dashboard (id),
-    component_id bigint NOT NULL REFERENCES dashboard_components (id),
-    title        text   NOT NULL,
-    data         json   NOT NULL
+    id             bigserial PRIMARY KEY,
+    dashboard_id   bigint      NOT NULL REFERENCES dashboard (id),
+    component      varchar(50) NOT NULL,
+    title          text        NOT NULL,
+    data           json        NOT NULL
 );
 
 CREATE TABLE port_default_dashboard_preferences

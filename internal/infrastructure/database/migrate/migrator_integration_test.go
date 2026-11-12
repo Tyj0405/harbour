@@ -96,6 +96,7 @@ func TestMigrate(t *testing.T) {
 		_ = tenantMigrator.Close()
 	})
 
+	var rowCount int64
 	t.Log("Running root migrations")
 	if err := rootMigrator.CreateSchema(); err != nil {
 		t.Fatalf("Root schema create fail")
@@ -103,6 +104,10 @@ func TestMigrate(t *testing.T) {
 	if err := rootMigrator.Up(); err != nil {
 		t.Fatalf("Root up failed: %v", err)
 	}
+	if err := db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = $1", "root").Scan(&rowCount); err != nil {
+		t.Fatalf("Query failed: %v", err)
+	}
+	t.Logf("Root table count version: %d", rowCount)
 	if err := rootMigrator.Version(); err != nil {
 		t.Fatalf("Root version failed: %v", err)
 	}
@@ -117,6 +122,10 @@ func TestMigrate(t *testing.T) {
 	if err := tenantMigrator.Up(); err != nil {
 		t.Fatalf("Tenant up failed: %v", err)
 	}
+	if err := db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = $1", "t0").Scan(&rowCount); err != nil {
+		t.Fatalf("Query failed: %v", err)
+	}
+	t.Logf("Tenant table count version: %d", rowCount)
 	if err := tenantMigrator.Version(); err != nil {
 		t.Fatalf("Tenant version failed: %v", err)
 	}
