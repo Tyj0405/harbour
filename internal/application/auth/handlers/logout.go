@@ -5,12 +5,12 @@ import (
 
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
-	"github.com/anchoranger/harbour/internal/ctx/claims"
-	"github.com/anchoranger/harbour/internal/infrastructure/auth"
+	"github.com/anchoranger/harbour/internal/auth"
+	"github.com/anchoranger/harbour/internal/ctx/user"
 )
 
 func (s *AuthHandler) Logout(ctx context.Context, req *authv1.LogoutRequest) (*authv1.LogoutResponse, error) {
-	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateRefresh) {
+	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
 		return nil, common.ErrUnauthenticated
 	}
 

@@ -11,7 +11,7 @@ import (
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	rootmodels "github.com/anchoranger/harbour/gen/dbsqlc/root"
-	"github.com/anchoranger/harbour/internal/infrastructure/auth"
+	"github.com/anchoranger/harbour/internal/auth"
 )
 
 func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tenantIdentifier, username, password string) (*auth.UserClaims, error) {
