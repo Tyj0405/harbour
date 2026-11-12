@@ -1,32 +1,4 @@
 services:
-  harbour-server:
-    build: .
-    environment:
-      TIMEZONE: ${TIMEZONE}
-      DATABASE_HOST: harbour-db
-      DATABASE_PORT: 5432
-      DATABASE_NAME: ${DATABASE_USER:-harbour}
-      DATABASE_USER: ${DATABASE_USER:-harbour}
-      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Postgres password required}
-      REDIS_HOST: harbour-redis
-      REDIS_PORT: 6379
-      OTEL_ENABLED: true
-      OTEL_LOG_LEVEL: production
-      JWT_ACCESS_ENCRYPT_KEY: ${JWT_ACCESS_ENCRYPT_KEY}
-      JWT_ACCESS_EXPIRE_SECONDS: ${JWT_ACCESS_EXPIRE_SECONDS}
-      JWT_REFRESH_ENCRYPT_KEY: ${JWT_REFRESH_ENCRYPT_KEY}
-      JWT_REFRESH_EXPIRE_SECONDS: ${JWT_REFRESH_EXPIRE_SECONDS}
-    depends_on:
-      harbour-db:
-        condition: service_healthy
-      harbour-redis:
-        condition: service_healthy
-    healthcheck:
-      test: [ "CMD", "./harbour", "healthcheck", "http://localhost:8080/" ]
-      interval: 30s
-      timeout: 3s
-      retries: 5
-      start_period: 30s
   harbour-db:
     image: postgis/postgis:18-3.7-alpine
     environment:
@@ -48,3 +20,35 @@ services:
       timeout: 60s
       retries: 5
       start_period: 80s
+  harbour-server:
+    build: .
+    environment: &harbour-server-common-env
+      TIMEZONE: ${TIMEZONE}
+      DATABASE_HOST: harbour-db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${DATABASE_USER:-harbour}
+      DATABASE_USER: ${DATABASE_USER:-harbour}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Postgres password required}
+      REDIS_HOST: harbour-redis
+      REDIS_PORT: 6379
+      OTEL_ENABLED: true
+      OTEL_LOG_LEVEL: production
+      JWT_ACCESS_ENCRYPT_KEY: ${JWT_ACCESS_ENCRYPT_KEY}
+      JWT_ACCESS_EXPIRE_SECONDS: ${JWT_ACCESS_EXPIRE_SECONDS}
+      JWT_REFRESH_ENCRYPT_KEY: ${JWT_REFRESH_ENCRYPT_KEY}
+      JWT_REFRESH_EXPIRE_SECONDS: ${JWT_REFRESH_EXPIRE_SECONDS}
+    depends_on:
+      harbour-db:
+        condition: service_healthy
+      harbour-redis:
+        condition: service_healthy
+  harbour-seed:
+    build: .
+    command: ["seed", "--tenant", "t1"]
+    environment:
+      <<: *harbour-server-common-env
+    depends_on:
+      harbour-db:
+        condition: service_healthy
+    profiles:
+      - seed
