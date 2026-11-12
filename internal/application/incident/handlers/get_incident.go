@@ -15,9 +15,9 @@ func (s *IncidentHandler) GetIncident(ctx context.Context, req *incidentv1.GetIn
 	}
 	userClaims, _ := claims.FromContext(ctx)
 
-	details, err := s.service.GetIncident(ctx, userClaims.TenantId, req.GetId())
+	response, err := s.service.GetIncident(ctx, userClaims.TenantId, req)
 	if err != nil {
 		return nil, incidentServiceError(err)
 	}
-	return &incidentv1.GetIncidentResponse{Details: details}, nil
+	return response, nil
 }

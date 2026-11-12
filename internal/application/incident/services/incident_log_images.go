@@ -11,17 +11,15 @@ import (
 func validateImageInputs(ctx context.Context, queries *models.Queries, images []*typesv1.ImageEvidenceAttachment) error {
 	seenFileIDs := make(map[int64]struct{}, len(images))
 	for _, image := range images {
-		if image == nil || image.FileId <= 0 {
-			return ErrInvalidFile
-		}
-		if _, exists := seenFileIDs[image.FileId]; exists {
+		fileID := image.GetFileId()
+		if _, exists := seenFileIDs[fileID]; exists {
 			return ErrDuplicateFile
 		}
-		seenFileIDs[image.FileId] = struct{}{}
+		seenFileIDs[fileID] = struct{}{}
 
-		exists, err := queries.FileExists(ctx, image.FileId)
+		exists, err := queries.FileExists(ctx, fileID)
 		if err != nil {
-			return fmt.Errorf("validate attachment file %d: %w", image.FileId, err)
+			return fmt.Errorf("validate attachment file %d: %w", fileID, err)
 		}
 		if !exists {
 			return ErrInvalidFile

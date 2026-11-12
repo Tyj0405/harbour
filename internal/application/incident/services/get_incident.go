@@ -13,17 +13,14 @@ import (
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
 
-type incidentDetailsRows struct {
-	incident *models.GetIncidentSummaryRow
-	logs     []*models.ListIncidentLogsRow
-	images   []*models.ListIncidentLogImagesRow
-}
+func (s *IncidentService) GetIncident(ctx context.Context, tenantID int64, request *incidentv1.GetIncidentRequest) (*incidentv1.GetIncidentResponse, error) {
+	var logs []*models.ListIncidentLogsRow
+	var images []*models.ListIncidentLogImagesRow
 
-func (s *IncidentService) GetIncident(ctx context.Context, tenantID, incidentID int64) (*incidentv1.IncidentDetails, error) {
-	rows, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (*incidentDetailsRows, error) {
+	incident, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (*models.GetIncidentSummaryRow, error) {
 		queries := models.New(tx)
 
-		incident, err := queries.GetIncidentSummary(ctx, incidentID)
+		incident, err := queries.GetIncidentSummary(ctx, request.GetId())
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrIncidentNotFound
 		}
@@ -31,43 +28,29 @@ func (s *IncidentService) GetIncident(ctx context.Context, tenantID, incidentID 
 			return nil, fmt.Errorf("get incident summary: %w", err)
 		}
 
-		logs, err := queries.ListIncidentLogs(ctx, incidentID)
+		logs, err = queries.ListIncidentLogs(ctx, request.GetId())
 		if err != nil {
 			return nil, fmt.Errorf("list incident logs: %w", err)
 		}
 
-		images, err := queries.ListIncidentLogImages(ctx, incidentID)
+		images, err = queries.ListIncidentLogImages(ctx, request.GetId())
 		if err != nil {
 			return nil, fmt.Errorf("list incident log images: %w", err)
 		}
 
-		return &incidentDetailsRows{incident: incident, logs: logs, images: images}, nil
+		return incident, nil
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	info, err := incidentFromRecord(incidentRecord{
-		ID:                rows.incident.ID,
-		Description:       rows.incident.Description,
-		PortID:            rows.incident.PortID,
-		PortName:          rows.incident.PortName,
-		BerthID:           rows.incident.BerthID,
-		BerthName:         rows.incident.BerthName,
-		WharfID:           rows.incident.WharfID,
-		WharfName:         rows.incident.WharfName,
-		TerminalID:        rows.incident.TerminalID,
-		TerminalName:      rows.incident.TerminalName,
-		CreatedBy:         rows.incident.CreatedBy,
-		CreatedByUsername: rows.incident.CreatedByUsername,
-		CreatedAt:         rows.incident.CreatedAt,
-	})
+	info, err := incidentFromSummaryRow(incident)
 	if err != nil {
 		return nil, err
 	}
 
 	imagesByLogID := make(map[int64][]*typesv1.ImageEvidenceReference)
-	for _, imageRow := range rows.images {
+	for _, imageRow := range images {
 		imagesByLogID[imageRow.IncidentLogID] = append(imagesByLogID[imageRow.IncidentLogID], &typesv1.ImageEvidenceReference{
 			File: &typesv1.FileReference{
 				Id:       imageRow.FileID,
@@ -80,8 +63,8 @@ func (s *IncidentService) GetIncident(ctx context.Context, tenantID, incidentID 
 		})
 	}
 
-	logs := make([]*typesv1.IncidentLog, 0, len(rows.logs))
-	for _, logRow := range rows.logs {
+	incidentLogs := make([]*typesv1.IncidentLog, 0, len(logs))
+	for _, logRow := range logs {
 		status, err := incidentStatusFromDatabase(logRow.Status)
 		if err != nil {
 			return nil, err
@@ -91,7 +74,7 @@ func (s *IncidentService) GetIncident(ctx context.Context, tenantID, incidentID 
 			return nil, fmt.Errorf("incident log %d has an invalid created time: %w", logRow.ID, err)
 		}
 
-		logs = append(logs, &typesv1.IncidentLog{
+		incidentLogs = append(incidentLogs, &typesv1.IncidentLog{
 			Id:          logRow.ID,
 			Status:      status,
 			Description: logRow.Description,
@@ -105,5 +88,7 @@ func (s *IncidentService) GetIncident(ctx context.Context, tenantID, incidentID 
 		})
 	}
 
-	return &incidentv1.IncidentDetails{Info: info, Logs: logs}, nil
+	return &incidentv1.GetIncidentResponse{
+		Details: &incidentv1.IncidentDetails{Info: info, Logs: incidentLogs},
+	}, nil
 }

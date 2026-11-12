@@ -7,48 +7,47 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
-	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
+	incidentv1 "github.com/anchoranger/harbour/gen/harbour/incident/v1"
 )
 
-type CreateIncidentParams struct {
-	Description string
-	PortID      int64
-	BerthID     *int64
-	WharfID     *int64
-	TerminalID  *int64
-	Images      []*typesv1.ImageEvidenceAttachment
-}
+func (s *IncidentService) CreateIncident(ctx context.Context, tenantID, userID int64, request *incidentv1.CreateIncidentRequest) (*incidentv1.CreateIncidentResponse, error) {
+	info := request.GetInfo()
 
-func (s *IncidentService) CreateIncident(ctx context.Context, tenantID, userID int64, params CreateIncidentParams) (int64, error) {
-	if countSpecificLocations(params.BerthID, params.WharfID, params.TerminalID) > 1 {
-		return 0, ErrInvalidLocation
+	var berthID, wharfID, terminalID *int64
+	switch location := info.GetSpecificLocationId().(type) {
+	case *incidentv1.CreateIncident_BerthId:
+		berthID = &location.BerthId
+	case *incidentv1.CreateIncident_WharfId:
+		wharfID = &location.WharfId
+	case *incidentv1.CreateIncident_TerminalId:
+		terminalID = &location.TerminalId
 	}
 
 	createdID, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (int64, error) {
 		queries := models.New(tx)
 
 		belongsToPort, err := queries.IncidentLocationBelongsToPort(ctx, &models.IncidentLocationBelongsToPortParams{
-			PortID:     params.PortID,
-			BerthID:    params.BerthID,
-			WharfID:    params.WharfID,
-			TerminalID: params.TerminalID,
+			PortID:     info.GetPortId(),
+			BerthID:    berthID,
+			WharfID:    wharfID,
+			TerminalID: terminalID,
 		})
 		if err != nil {
-			return 0, fmt.Errorf("validate incident location: %w", err)
+			return 0, fmt.Errorf("check incident location: %w", err)
 		}
 		if !belongsToPort {
 			return 0, ErrInvalidLocation
 		}
-		if err := validateImageInputs(ctx, queries, params.Images); err != nil {
+		if err := validateImageInputs(ctx, queries, info.GetImages()); err != nil {
 			return 0, err
 		}
 
 		incidentID, err := queries.CreateIncident(ctx, &models.CreateIncidentParams{
-			Description: params.Description,
-			BerthID:     params.BerthID,
-			WharfID:     params.WharfID,
-			TerminalID:  params.TerminalID,
-			PortID:      params.PortID,
+			Description: info.GetDescription(),
+			BerthID:     berthID,
+			WharfID:     wharfID,
+			TerminalID:  terminalID,
+			PortID:      info.GetPortId(),
 			CreatedBy:   userID,
 		})
 		if err != nil {
@@ -58,30 +57,20 @@ func (s *IncidentService) CreateIncident(ctx context.Context, tenantID, userID i
 		logID, err := queries.CreateIncidentLog(ctx, &models.CreateIncidentLogParams{
 			IncidentID:  incidentID,
 			Status:      models.IncidentStatusOpen,
-			Description: params.Description,
+			Description: info.GetDescription(),
 			CreatedBy:   userID,
 		})
 		if err != nil {
 			return 0, fmt.Errorf("create initial incident log: %w", err)
 		}
-		if err := insertIncidentLogImages(ctx, queries, logID, params.Images); err != nil {
+		if err := insertIncidentLogImages(ctx, queries, logID, info.GetImages()); err != nil {
 			return 0, err
 		}
 
 		return incidentID, nil
 	})
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return createdID, nil
-}
-
-func countSpecificLocations(locations ...*int64) int {
-	count := 0
-	for _, location := range locations {
-		if location != nil {
-			count++
-		}
-	}
-	return count
+	return &incidentv1.CreateIncidentResponse{CreatedId: createdID}, nil
 }

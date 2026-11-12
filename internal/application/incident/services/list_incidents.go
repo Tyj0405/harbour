@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -14,37 +13,25 @@ import (
 	"github.com/anchoranger/harbour/internal/application/common"
 )
 
-type ListIncidentsParams struct {
-	PortIDs          []int64
-	LatestStatuses   []typesv1.IncidentStatus
-	Query            string
-	CreatedByUserIDs []int64
-	PageSize         uint32
-	Offset           uint64
-}
+func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, request *incidentv1.ListIncidentsRequest) (*incidentv1.ListIncidentsResponse, error) {
+	var requestedPageSize uint32
+	var requestedOffset uint64
+	if pagination := request.GetPagination(); pagination != nil {
+		requestedPageSize = pagination.GetPageSize()
+		requestedOffset = pagination.GetOffset()
+	}
 
-type ListIncidentsResult struct {
-	Results    []*incidentv1.IncidentSummary
-	TotalCount uint64
-}
-
-type incidentListRows struct {
-	rows       []*models.ListIncidentsRow
-	totalCount int64
-}
-
-func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, params ListIncidentsParams) (*ListIncidentsResult, error) {
-	pageSize, err := common.NormalizePageSize(params.PageSize)
+	pageSize, err := common.NormalizePageSize(requestedPageSize)
 	if err != nil {
 		return nil, err
 	}
-	offset, err := common.PageOffsetToInt64(params.Offset)
+	offset, err := common.PageOffsetToInt64(requestedOffset)
 	if err != nil {
 		return nil, err
 	}
 
-	databaseStatuses := make([]models.IncidentStatus, 0, len(params.LatestStatuses))
-	for _, status := range params.LatestStatuses {
+	databaseStatuses := make([]models.IncidentStatus, 0, len(request.GetLatestStatus()))
+	for _, status := range request.GetLatestStatus() {
 		databaseStatus, err := incidentStatusToDatabase(status)
 		if err != nil {
 			return nil, err
@@ -52,57 +39,40 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, par
 		databaseStatuses = append(databaseStatuses, databaseStatus)
 	}
 
-	result, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (*incidentListRows, error) {
+	var totalCount int64
+	rows, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) ([]*models.ListIncidentsRow, error) {
 		queries := models.New(tx)
-		searchQuery := strings.TrimSpace(params.Query)
 
-		totalCount, err := queries.CountIncidents(ctx, &models.CountIncidentsParams{
-			PortIds:          params.PortIDs,
+		var err error
+		totalCount, err = queries.CountIncidents(ctx, &models.CountIncidentsParams{
+			PortIds:          request.GetPortId(),
 			LatestStatuses:   databaseStatuses,
-			CreatedByUserIds: params.CreatedByUserIDs,
-			SearchQuery:      searchQuery,
+			CreatedByUserIds: request.GetCreatedByUserId(),
+			SearchQuery:      request.GetQuery(),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("count incidents: %w", err)
 		}
 
-		rows, err := queries.ListIncidents(ctx, &models.ListIncidentsParams{
-			PortIds:          params.PortIDs,
+		return queries.ListIncidents(ctx, &models.ListIncidentsParams{
+			PortIds:          request.GetPortId(),
 			LatestStatuses:   databaseStatuses,
-			CreatedByUserIds: params.CreatedByUserIDs,
-			SearchQuery:      searchQuery,
+			CreatedByUserIds: request.GetCreatedByUserId(),
+			SearchQuery:      request.GetQuery(),
 			ResultLimit:      int32(pageSize),
 			ResultOffset:     offset,
 		})
-		if err != nil {
-			return nil, err
-		}
-		return &incidentListRows{rows: rows, totalCount: totalCount}, nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list incidents: %w", err)
 	}
-	if result.totalCount < 0 {
+	if totalCount < 0 {
 		return nil, fmt.Errorf("incident list has an invalid total count")
 	}
 
-	results := make([]*incidentv1.IncidentSummary, 0, len(result.rows))
-	for _, row := range result.rows {
-		info, err := incidentFromRecord(incidentRecord{
-			ID:                row.ID,
-			Description:       row.Description,
-			PortID:            row.PortID,
-			PortName:          row.PortName,
-			BerthID:           row.BerthID,
-			BerthName:         row.BerthName,
-			WharfID:           row.WharfID,
-			WharfName:         row.WharfName,
-			TerminalID:        row.TerminalID,
-			TerminalName:      row.TerminalName,
-			CreatedBy:         row.CreatedBy,
-			CreatedByUsername: row.CreatedByUsername,
-			CreatedAt:         row.CreatedAt,
-		})
+	results := make([]*incidentv1.IncidentSummary, 0, len(rows))
+	for _, row := range rows {
+		info, err := incidentFromListRow(row)
 		if err != nil {
 			return nil, err
 		}
@@ -121,5 +91,10 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, par
 		})
 	}
 
-	return &ListIncidentsResult{Results: results, TotalCount: uint64(result.totalCount)}, nil
+	return &incidentv1.ListIncidentsResponse{
+		Results: results,
+		Pagination: &typesv1.PaginationResponse{
+			TotalCount: uint64(totalCount),
+		},
+	}, nil
 }

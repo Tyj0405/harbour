@@ -2,7 +2,6 @@ package services
 
 import (
 	"fmt"
-	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -10,75 +9,100 @@ import (
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
 
-type incidentRecord struct {
-	ID                int64
-	Description       string
-	PortID            int64
-	PortName          string
-	BerthID           *int64
-	BerthName         *string
-	WharfID           *int64
-	WharfName         *string
-	TerminalID        *int64
-	TerminalName      *string
-	CreatedBy         int64
-	CreatedByUsername string
-	CreatedAt         time.Time
-}
-
-func incidentFromRecord(record incidentRecord) (*typesv1.Incident, error) {
-	createdAt := timestamppb.New(record.CreatedAt)
+func incidentFromListRow(row *models.ListIncidentsRow) (*typesv1.Incident, error) {
+	createdAt := timestamppb.New(row.CreatedAt)
 	if err := createdAt.CheckValid(); err != nil {
-		return nil, fmt.Errorf("incident %d has an invalid created time: %w", record.ID, err)
+		return nil, fmt.Errorf("incident %d has an invalid created time: %w", row.ID, err)
 	}
 
 	incident := &typesv1.Incident{
-		Id:          record.ID,
-		Description: record.Description,
+		Id:          row.ID,
+		Description: row.Description,
 		Port: &typesv1.LocationReference{
-			Id:   record.PortID,
-			Name: record.PortName,
+			Id:   row.PortID,
+			Name: row.PortName,
 		},
 		CreatedBy: &typesv1.UserReference{
-			Id:       record.CreatedBy,
-			Username: record.CreatedByUsername,
+			Id:       row.CreatedBy,
+			Username: row.CreatedByUsername,
 		},
 		CreatedAt: createdAt,
 	}
 
+	if err := setSpecificLocation(incident, row.ID, row.BerthID, row.BerthName, row.WharfID, row.WharfName, row.TerminalID, row.TerminalName); err != nil {
+		return nil, err
+	}
+	return incident, nil
+}
+
+func incidentFromSummaryRow(row *models.GetIncidentSummaryRow) (*typesv1.Incident, error) {
+	createdAt := timestamppb.New(row.CreatedAt)
+	if err := createdAt.CheckValid(); err != nil {
+		return nil, fmt.Errorf("incident %d has an invalid created time: %w", row.ID, err)
+	}
+
+	incident := &typesv1.Incident{
+		Id:          row.ID,
+		Description: row.Description,
+		Port: &typesv1.LocationReference{
+			Id:   row.PortID,
+			Name: row.PortName,
+		},
+		CreatedBy: &typesv1.UserReference{
+			Id:       row.CreatedBy,
+			Username: row.CreatedByUsername,
+		},
+		CreatedAt: createdAt,
+	}
+
+	if err := setSpecificLocation(incident, row.ID, row.BerthID, row.BerthName, row.WharfID, row.WharfName, row.TerminalID, row.TerminalName); err != nil {
+		return nil, err
+	}
+	return incident, nil
+}
+
+func setSpecificLocation(
+	incident *typesv1.Incident,
+	incidentID int64,
+	berthID *int64,
+	berthName *string,
+	wharfID *int64,
+	wharfName *string,
+	terminalID *int64,
+	terminalName *string,
+) error {
 	specificLocationCount := 0
-	if record.BerthID != nil {
+	if berthID != nil {
 		specificLocationCount++
-		if record.BerthName == nil {
-			return nil, fmt.Errorf("incident %d berth name is missing", record.ID)
+		if berthName == nil {
+			return fmt.Errorf("incident %d berth name is missing", incidentID)
 		}
 		incident.SpecificLocation = &typesv1.Incident_Berth{
-			Berth: &typesv1.LocationReference{Id: *record.BerthID, Name: *record.BerthName},
+			Berth: &typesv1.LocationReference{Id: *berthID, Name: *berthName},
 		}
 	}
-	if record.WharfID != nil {
+	if wharfID != nil {
 		specificLocationCount++
-		if record.WharfName == nil {
-			return nil, fmt.Errorf("incident %d wharf name is missing", record.ID)
+		if wharfName == nil {
+			return fmt.Errorf("incident %d wharf name is missing", incidentID)
 		}
 		incident.SpecificLocation = &typesv1.Incident_Wharf{
-			Wharf: &typesv1.LocationReference{Id: *record.WharfID, Name: *record.WharfName},
+			Wharf: &typesv1.LocationReference{Id: *wharfID, Name: *wharfName},
 		}
 	}
-	if record.TerminalID != nil {
+	if terminalID != nil {
 		specificLocationCount++
-		if record.TerminalName == nil {
-			return nil, fmt.Errorf("incident %d terminal name is missing", record.ID)
+		if terminalName == nil {
+			return fmt.Errorf("incident %d terminal name is missing", incidentID)
 		}
 		incident.SpecificLocation = &typesv1.Incident_Terminal{
-			Terminal: &typesv1.LocationReference{Id: *record.TerminalID, Name: *record.TerminalName},
+			Terminal: &typesv1.LocationReference{Id: *terminalID, Name: *terminalName},
 		}
 	}
 	if specificLocationCount > 1 {
-		return nil, fmt.Errorf("incident %d has more than one specific location", record.ID)
+		return fmt.Errorf("incident %d has more than one specific location", incidentID)
 	}
-
-	return incident, nil
+	return nil
 }
 
 func incidentStatusToDatabase(status typesv1.IncidentStatus) (models.IncidentStatus, error) {
