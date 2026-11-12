@@ -10,26 +10,9 @@ import (
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	incidentv1 "github.com/anchoranger/harbour/gen/harbour/incident/v1"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
-	"github.com/anchoranger/harbour/internal/application/common"
 )
 
 func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, request *incidentv1.ListIncidentsRequest) (*incidentv1.ListIncidentsResponse, error) {
-	var requestedPageSize uint32
-	var requestedOffset uint64
-	if pagination := request.GetPagination(); pagination != nil {
-		requestedPageSize = pagination.GetPageSize()
-		requestedOffset = pagination.GetOffset()
-	}
-
-	pageSize, err := common.NormalizePageSize(requestedPageSize)
-	if err != nil {
-		return nil, err
-	}
-	offset, err := common.PageOffsetToInt64(requestedOffset)
-	if err != nil {
-		return nil, err
-	}
-
 	databaseStatuses := make([]models.IncidentStatus, 0, len(request.GetLatestStatus()))
 	for _, status := range request.GetLatestStatus() {
 		databaseStatus, err := incidentStatusToDatabase(status)
@@ -39,7 +22,11 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, req
 		databaseStatuses = append(databaseStatuses, databaseStatus)
 	}
 
-	var totalCount int64
+	currentPage := request.Pagination.Page
+	var (
+		totalCount int64
+		totalPage  uint32
+	)
 	rows, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) ([]*models.ListIncidentsRow, error) {
 		queries := models.New(tx)
 
@@ -54,20 +41,20 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, req
 			return nil, fmt.Errorf("count incidents: %w", err)
 		}
 
+		totalPage = uint32(totalCount-1)/request.Pagination.PageSize + 1
+		currentPage = min(currentPage, totalPage)
+
 		return queries.ListIncidents(ctx, &models.ListIncidentsParams{
 			PortIds:          request.GetPortId(),
 			LatestStatuses:   databaseStatuses,
 			CreatedByUserIds: request.GetCreatedByUserId(),
 			SearchQuery:      request.GetQuery(),
-			ResultLimit:      int32(pageSize),
-			ResultOffset:     offset,
+			ResultLimit:      int32(request.Pagination.PageSize),
+			ResultOffset:     int64((currentPage - 1) * request.Pagination.PageSize),
 		})
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list incidents: %w", err)
-	}
-	if totalCount < 0 {
-		return nil, fmt.Errorf("incident list has an invalid total count")
 	}
 
 	results := make([]*incidentv1.IncidentSummary, 0, len(rows))
@@ -94,7 +81,10 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, req
 	return &incidentv1.ListIncidentsResponse{
 		Results: results,
 		Pagination: &typesv1.PaginationResponse{
-			TotalCount: uint64(totalCount),
+			NumberOfResults: uint32(len(results)),
+			CurrentPage:     currentPage,
+			TotalPage:       totalPage,
+			TotalCount:      uint32(totalCount),
 		},
 	}, nil
 }

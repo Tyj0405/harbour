@@ -81,10 +81,10 @@ func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, email s
 }
 
 func (s *AuthService) GetTwoFactorMethods(ctx context.Context, tenantId, userID int64) (*authv1.GetTwoFactorResponse, error) {
-	authMethods, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetUserAuthenticationMethodsRow, error) {
+	authMethods, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetUserTwoFactorAuthenticationMethodsRow, error) {
 		queries := models.New(tx)
 
-		return queries.GetUserAuthenticationMethods(ctx, userID)
+		return queries.GetUserTwoFactorAuthenticationMethods(ctx, userID)
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

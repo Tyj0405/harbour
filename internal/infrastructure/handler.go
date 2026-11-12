@@ -13,6 +13,15 @@ import (
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
 	"github.com/anchoranger/harbour/gen/harbour/incident/v1/incidentv1connect"
+
+	"github.com/anchoranger/harbour/gen/harbour/cargo/v1/cargov1connect"
+	"github.com/anchoranger/harbour/gen/harbour/container/v1/containerv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/dashboard/v1/dashboardv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/notification/v1/notificationv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/shipping/list/v1/listv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/shipping/movement/v1/movementv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/task/v1/taskv1connect"
+
 	"github.com/anchoranger/harbour/gen/harbour/tenant/v1/tenantv1connect"
 	incidenthandler "github.com/anchoranger/harbour/internal/application/incident/handlers"
 	tenanthandler "github.com/anchoranger/harbour/internal/application/tenant/handlers"
@@ -54,6 +63,15 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager))
 	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger))
 	tenantv1connect.RegisterTenantServiceHandler(server, tenanthandler.NewHandler(pool, logger))
+	cargov1connect.RegisterCargoServiceHandler(server, &cargov1connect.UnimplementedCargoServiceHandler{})
+	containerv1connect.RegisterContainerServiceHandler(server, &containerv1connect.UnimplementedContainerServiceHandler{})
+	dashboardv1connect.RegisterUserDashboardServiceHandler(server, &dashboardv1connect.UnimplementedUserDashboardServiceHandler{})
+	dashboardv1connect.RegisterDashboardServiceHandler(server, &dashboardv1connect.UnimplementedDashboardServiceHandler{})
+	notificationv1connect.RegisterUserNotificationServiceHandler(server, &notificationv1connect.UnimplementedUserNotificationServiceHandler{})
+	notificationv1connect.RegisterAdminNotificationServiceHandler(server, &notificationv1connect.UnimplementedAdminNotificationServiceHandler{})
+	listv1connect.RegisterShippingListServiceHandler(server, &listv1connect.UnimplementedShippingListServiceHandler{})
+	movementv1connect.RegisterShippingMovementServiceHandler(server, &movementv1connect.UnimplementedShippingMovementServiceHandler{})
+	taskv1connect.RegisterTaskServiceHandler(server, &taskv1connect.UnimplementedTaskServiceHandler{})
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)

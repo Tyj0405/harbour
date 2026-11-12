@@ -11,7 +11,7 @@ import (
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	rootmodels "github.com/anchoranger/harbour/gen/dbsqlc/root"
-	"github.com/anchoranger/harbour/internal/infrastructure/auth"
+	"github.com/anchoranger/harbour/internal/auth"
 )
 
 func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tenantIdentifier, username, password string) (*auth.UserClaims, error) {
@@ -35,28 +35,16 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				user, err = queries.GetUserByEmail(ctx, &username)
-				if err != nil {
-					if errors.Is(err, pgx.ErrNoRows) {
-						user = &models.User{ID: 0, HashedPassword: nil}
-					} else {
-						return nil, err
-					}
-				}
 			} else {
 				return nil, err
 			}
 		}
 
-		authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				user = &models.User{ID: 0, HashedPassword: nil}
-			} else {
-				return nil, err
+				return &models.User{ID: 0, HashedPassword: nil}, nil
 			}
-		}
-		if authMethods.EmailPassword == 0 {
-			user = &models.User{ID: 0, HashedPassword: nil}
+			return nil, err
 		}
 
 		return user, nil
@@ -107,7 +95,7 @@ func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int6
 			return nil, err
 		}
 
-		authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
+		authMethods, err := queries.GetUserTwoFactorAuthenticationMethods(ctx, user.ID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil, ErrAuthenticationFailed
@@ -151,7 +139,7 @@ func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId in
 			return nil, err
 		}
 
-		authMethods, err := queries.GetUserAuthenticationMethods(ctx, user.ID)
+		authMethods, err := queries.GetUserTwoFactorAuthenticationMethods(ctx, user.ID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil, ErrAuthenticationFailed
