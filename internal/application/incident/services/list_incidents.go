@@ -14,18 +14,14 @@ import (
 )
 
 func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, request *incidentv1.ListIncidentsRequest) (*incidentv1.ListIncidentsResponse, error) {
+	var requestedPage uint32
 	var requestedPageSize uint32
-	var requestedOffset uint64
 	if pagination := request.GetPagination(); pagination != nil {
+		requestedPage = pagination.GetPage()
 		requestedPageSize = pagination.GetPageSize()
-		requestedOffset = pagination.GetOffset()
 	}
 
-	pageSize, err := common.NormalizePageSize(requestedPageSize)
-	if err != nil {
-		return nil, err
-	}
-	offset, err := common.PageOffsetToInt64(requestedOffset)
+	currentPage, pageSize, offset, err := common.NormalizePagination(requestedPage, requestedPageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -66,8 +62,9 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, req
 	if err != nil {
 		return nil, fmt.Errorf("list incidents: %w", err)
 	}
-	if totalCount < 0 {
-		return nil, fmt.Errorf("incident list has an invalid total count")
+	totalPages, responseTotalCount, err := common.PaginationTotals(totalCount, pageSize)
+	if err != nil {
+		return nil, err
 	}
 
 	results := make([]*incidentv1.IncidentSummary, 0, len(rows))
@@ -94,7 +91,10 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, req
 	return &incidentv1.ListIncidentsResponse{
 		Results: results,
 		Pagination: &typesv1.PaginationResponse{
-			TotalCount: uint64(totalCount),
+			NumberOfResults: uint32(len(results)),
+			CurrentPage:     currentPage,
+			TotalPage:       totalPages,
+			TotalCount:      responseTotalCount,
 		},
 	}, nil
 }

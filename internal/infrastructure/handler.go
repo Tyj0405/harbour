@@ -13,8 +13,10 @@ import (
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
 	"github.com/anchoranger/harbour/gen/harbour/incident/v1/incidentv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/task/v1/taskv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/tenant/v1/tenantv1connect"
 	incidenthandler "github.com/anchoranger/harbour/internal/application/incident/handlers"
+	taskhandler "github.com/anchoranger/harbour/internal/application/task/handlers"
 	tenanthandler "github.com/anchoranger/harbour/internal/application/tenant/handlers"
 
 	"github.com/anchoranger/harbour/gen/harbour/auth/v1/authv1connect"
@@ -29,6 +31,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	checker := grpchealth.NewStaticChecker(
 		"harbour.auth.v1.AuthService",
 		"harbour.incident.v1.IncidentService",
+		"harbour.task.v1.TaskService",
 	)
 
 	jwtManager := auth.NewJwtManager(auth.JwtConfiguration{
@@ -53,6 +56,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	grpchealth.Register(server, checker)
 	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager))
 	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger))
+	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger))
 	tenantv1connect.RegisterTenantServiceHandler(server, tenanthandler.NewHandler(pool, logger))
 
 	mux := http.NewServeMux()
