@@ -36,8 +36,18 @@ import (
 
 func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger, global env.GlobalConfig) http.Handler {
 	checker := grpchealth.NewStaticChecker(
-		"harbour.auth.v1.AuthService",
-		"harbour.incident.v1.IncidentService",
+		authv1connect.AuthServiceName,
+		incidentv1connect.IncidentServiceName,
+		tenantv1connect.TenantServiceName,
+		cargov1connect.CargoServiceName,
+		containerv1connect.ContainerServiceName,
+		dashboardv1connect.UserDashboardServiceName,
+		dashboardv1connect.DashboardServiceName,
+		notificationv1connect.UserNotificationServiceName,
+		notificationv1connect.AdminNotificationServiceName,
+		listv1connect.ShippingListServiceName,
+		movementv1connect.ShippingMovementServiceName,
+		taskv1connect.TaskServiceName,
 	)
 
 	jwtManager := auth.NewJwtManager(auth.JwtConfiguration{
