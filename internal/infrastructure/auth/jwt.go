@@ -6,10 +6,12 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	authmodel "github.com/anchoranger/harbour/internal/auth"
 )
 
 type JwtClaims struct {
-	User UserClaims
+	User authmodel.UserClaims
 	jwt.RegisteredClaims
 }
 
@@ -48,12 +50,12 @@ func NewJwtManager(config JwtConfiguration) *JwtManager {
 	return &JwtManager{config}
 }
 
-func (manager *JwtManager) Generate(params UserClaims) (AccessToken, RefreshToken, error) {
-	accessToken := jwt.NewWithClaims(jwt.SigningMethodES256, JwtClaims{
+func (manager *JwtManager) Generate(params authmodel.UserClaims) (AccessToken, RefreshToken, error) {
+	accessToken := jwt.NewWithClaims(jwt.SigningMethodHS256, JwtClaims{
 		ExpiresAt: jwt.NewNumericDate(time.Now().Add(manager.AccessToken.ExpireIn)),
 		User:      params,
 	})
-	refreshToken := jwt.NewWithClaims(jwt.SigningMethodES256, JwtClaims{
+	refreshToken := jwt.NewWithClaims(jwt.SigningMethodHS256, JwtClaims{
 		ExpiresAt: jwt.NewNumericDate(time.Now().Add(manager.RefreshToken.ExpireIn)),
 		User:      params,
 	})
@@ -69,7 +71,7 @@ func (manager *JwtManager) Generate(params UserClaims) (AccessToken, RefreshToke
 
 func (manager *JwtManager) Verify(tokenString Token) (*JwtClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString.GetToken(), &JwtClaims{}, func(token *jwt.Token) (any, error) {
-		_, ok := token.Method.(*jwt.SigningMethodECDSA)
+		_, ok := token.Method.(*jwt.SigningMethodHMAC)
 		if !ok {
 			return nil, errors.New("unexpected token signing method")
 		}

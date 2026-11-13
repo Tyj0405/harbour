@@ -14,18 +14,6 @@ import (
 )
 
 func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, request *incidentv1.ListIncidentsRequest) (*incidentv1.ListIncidentsResponse, error) {
-	var requestedPage uint32
-	var requestedPageSize uint32
-	if pagination := request.GetPagination(); pagination != nil {
-		requestedPage = pagination.GetPage()
-		requestedPageSize = pagination.GetPageSize()
-	}
-
-	currentPage, pageSize, offset, err := common.NormalizePagination(requestedPage, requestedPageSize)
-	if err != nil {
-		return nil, err
-	}
-
 	databaseStatuses := make([]models.IncidentStatus, 0, len(request.GetLatestStatus()))
 	for _, status := range request.GetLatestStatus() {
 		databaseStatus, err := incidentStatusToDatabase(status)
@@ -35,7 +23,11 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, req
 		databaseStatuses = append(databaseStatuses, databaseStatus)
 	}
 
-	var totalCount int64
+	currentPage := request.Pagination.Page
+	var (
+		totalCount int64
+		totalPage  uint32
+	)
 	rows, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) ([]*models.ListIncidentsRow, error) {
 		queries := models.New(tx)
 
@@ -50,21 +42,20 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, req
 			return nil, fmt.Errorf("count incidents: %w", err)
 		}
 
+		totalPage = uint32(totalCount-1)/request.Pagination.PageSize + 1
+		currentPage = min(currentPage, totalPage)
+
 		return queries.ListIncidents(ctx, &models.ListIncidentsParams{
 			PortIds:          request.GetPortId(),
 			LatestStatuses:   databaseStatuses,
 			CreatedByUserIds: request.GetCreatedByUserId(),
 			SearchQuery:      request.GetQuery(),
-			ResultLimit:      int32(pageSize),
-			ResultOffset:     offset,
+			ResultLimit:      int32(request.Pagination.PageSize),
+			ResultOffset:     int64((currentPage - 1) * request.Pagination.PageSize),
 		})
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list incidents: %w", err)
-	}
-	totalPages, responseTotalCount, err := common.PaginationTotals(totalCount, pageSize)
-	if err != nil {
-		return nil, err
 	}
 
 	results := make([]*incidentv1.IncidentSummary, 0, len(rows))
@@ -93,8 +84,8 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, req
 		Pagination: &typesv1.PaginationResponse{
 			NumberOfResults: uint32(len(results)),
 			CurrentPage:     currentPage,
-			TotalPage:       totalPages,
-			TotalCount:      responseTotalCount,
+			TotalPage:       totalPage,
+			TotalCount:      uint32(totalCount),
 		},
 	}, nil
 }

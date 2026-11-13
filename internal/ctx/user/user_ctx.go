@@ -3,16 +3,16 @@ package user
 import (
 	"context"
 
-	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	"github.com/anchoranger/harbour/internal/auth"
 )
 
 type contextKey struct{}
 
-func WithContext(ctx context.Context, user *models.User) context.Context {
+func WithContext(ctx context.Context, user *auth.UserAuthenticationContext) context.Context {
 	return context.WithValue(ctx, contextKey{}, user)
 }
 
-func FromContext(ctx context.Context) (*models.User, bool) {
-	user, ok := ctx.Value(contextKey{}).(*models.User)
+func FromContext(ctx context.Context) (*auth.UserAuthenticationContext, bool) {
+	user, ok := ctx.Value(contextKey{}).(*auth.UserAuthenticationContext)
 	return user, ok
 }

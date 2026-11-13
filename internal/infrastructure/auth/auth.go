@@ -12,6 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	authmodel "github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
 )
 
@@ -50,7 +51,7 @@ func (manager *AuthManager) invalidate(ctx context.Context, tokenString Token) e
 	return nil
 }
 
-func (manager *AuthManager) Verify(ctx context.Context) (*UserClaims, error) {
+func (manager *AuthManager) Verify(ctx context.Context) (*authmodel.UserClaims, error) {
 	accessToken, ok := getJwtTokenFromContext(ctx)
 	if !ok {
 		return nil, errors.New("access token not specified")
@@ -69,15 +70,15 @@ func (manager *AuthManager) Verify(ctx context.Context) (*UserClaims, error) {
 	return &jwtClaims.User, nil
 }
 
-func (manager *AuthManager) VerifyWithDatabase(ctx context.Context) (*UserClaims, *models.User, error) {
+func (manager *AuthManager) VerifyWithDatabase(ctx context.Context) (*authmodel.UserClaims, *authmodel.UserAuthenticationContext, error) {
 	userClaims, err := manager.Verify(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	user, err := manager.pool.WithTenantSchema(ctx, userClaims.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+	user, err := manager.pool.WithTenantSchema(ctx, userClaims.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.UserRolePoliciesView, error) {
 		queries := models.New(tx)
-		return queries.GetUserById(ctx, userClaims.UserId)
+		return queries.GetUserRoleAndPolicies(ctx, userClaims.UserId)
 	})
 	if err != nil {
 		_ = manager.Logout(ctx, nil)
@@ -89,10 +90,14 @@ func (manager *AuthManager) VerifyWithDatabase(ctx context.Context) (*UserClaims
 		return nil, nil, fmt.Errorf("stale claims version %d to %d (actual)", userClaims.JwtVersion, user.JwtVersion)
 	}
 
-	return userClaims, user, nil
+	userPolicies, err := authmodel.FromUserAndClaims(userClaims, user)
+	if err != nil {
+		return nil, nil, err
+	}
+	return userClaims, userPolicies, nil
 }
 
-func (manager *AuthManager) Generate(ctx context.Context, claims UserClaims) (AccessToken, RefreshToken, error) {
+func (manager *AuthManager) Generate(ctx context.Context, claims authmodel.UserClaims) (AccessToken, RefreshToken, error) {
 	access, refresh, err := manager.jwtManager.Generate(claims)
 	if err != nil {
 		return "", "", err
@@ -109,7 +114,7 @@ func (manager *AuthManager) Refresh(ctx context.Context, refreshToken string) (A
 	}
 
 	userClaims := jwtClaims.User
-	userClaims.AuthenticationState = AuthenticationStateRefresh
+	userClaims.AuthenticationState = authmodel.AuthenticationStateRefresh
 
 	access, refresh, err := manager.jwtManager.Generate(userClaims)
 	if err != nil {

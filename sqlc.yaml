@@ -30,6 +30,7 @@ sql:
         package: "models"
         out: "gen/dbsqlc/root"
         sql_package: "pgx/v5"
+        emit_json_tags: true
         emit_pointers_for_null_types: true
         emit_params_struct_pointers: true
         emit_result_struct_pointers: true
@@ -42,6 +43,7 @@ sql:
         package: "models"
         out: "gen/dbsqlc/multitenant"
         sql_package: "pgx/v5"
+        emit_json_tags: true
         emit_pointers_for_null_types: true
         emit_params_struct_pointers: true
         emit_result_struct_pointers: true

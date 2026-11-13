@@ -7,7 +7,7 @@ import (
 	authv1 "github.com/anchoranger/harbour/gen/harbour/auth/v1"
 	"github.com/anchoranger/harbour/internal/application/auth/services"
 	"github.com/anchoranger/harbour/internal/application/common"
-	"github.com/anchoranger/harbour/internal/infrastructure/auth"
+	"github.com/anchoranger/harbour/internal/auth"
 )
 
 // Login accepts user credentials to generate a JWT access and refresh token.

@@ -74,3 +74,9 @@ tool (
 	connectrpc.com/connect/v2/cmd/protoc-gen-connect-go
 	google.golang.org/protobuf/cmd/protoc-gen-go
 )
+
+ignore (
+	db/
+	proto/
+	var/
+)

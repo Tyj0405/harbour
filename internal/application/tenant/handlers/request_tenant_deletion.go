@@ -6,22 +6,22 @@ import (
 
 	v1 "github.com/anchoranger/harbour/gen/harbour/tenant/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
-	"github.com/anchoranger/harbour/internal/ctx/claims"
-	"github.com/anchoranger/harbour/internal/infrastructure/auth"
+	"github.com/anchoranger/harbour/internal/auth"
+	"github.com/anchoranger/harbour/internal/ctx/user"
 )
 
-func (s *TenantHandler) RequestTenantDeletion(ctx context.Context, request *v1.RequestTenantDeletionRequest) (*v1.RequestTenantDeletionResponse, error) {
-	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateRefresh) {
+func (s *TenantHandler) RequestTenantDeletion(ctx context.Context, _ *v1.RequestTenantDeletionRequest) (*v1.RequestTenantDeletionResponse, error) {
+	var userContext auth.UserAuthenticationContext
+	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
 	}
-	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateFull) {
-		return nil, common.ErrNeedFullAuthentication
+	if !userContext.IsAuthenticated(auth.AuthenticationStateFull) {
+		return nil, common.ErrUnauthenticated
 	}
-	userClaims, _ := claims.FromContext(ctx)
 
 	// TODO: Check user perms
 
-	_, err := s.pool.Exec(ctx, fmt.Sprintf("ALTER SCHEMA t%[1]d TO d%[1]d", userClaims.TenantId))
+	_, err := s.pool.Exec(ctx, fmt.Sprintf("ALTER SCHEMA t%[1]d TO d%[1]d", userContext.TenantId))
 	if err != nil {
 		return nil, common.ErrInternal
 	}

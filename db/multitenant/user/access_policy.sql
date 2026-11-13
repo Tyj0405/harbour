@@ -17,3 +17,10 @@ CREATE TABLE roles_policies
     created_at  timestamptz   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (role_id, resource)
 );
+
+CREATE TABLE user_roles
+(
+    user_id bigint NOT NULL REFERENCES users (id),
+    role_id bigint NOT NULL REFERENCES roles (id),
+    PRIMARY KEY (user_id, role_id)
+);

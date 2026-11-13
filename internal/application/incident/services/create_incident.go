@@ -26,7 +26,7 @@ func (s *IncidentService) CreateIncident(ctx context.Context, tenantID, userID i
 	createdID, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (int64, error) {
 		queries := models.New(tx)
 
-		belongsToPort, err := queries.IncidentLocationBelongsToPort(ctx, &models.IncidentLocationBelongsToPortParams{
+		validateInfraIsCorrectPort, err := queries.IncidentLocationBelongsToPort(ctx, &models.IncidentLocationBelongsToPortParams{
 			PortID:     info.GetPortId(),
 			BerthID:    berthID,
 			WharfID:    wharfID,
@@ -35,11 +35,8 @@ func (s *IncidentService) CreateIncident(ctx context.Context, tenantID, userID i
 		if err != nil {
 			return 0, fmt.Errorf("check incident location: %w", err)
 		}
-		if !belongsToPort {
+		if !validateInfraIsCorrectPort {
 			return 0, ErrInvalidLocation
-		}
-		if err := validateImageInputs(ctx, queries, info.GetImages()); err != nil {
-			return 0, err
 		}
 
 		incidentID, err := queries.CreateIncident(ctx, &models.CreateIncidentParams{
@@ -63,8 +60,15 @@ func (s *IncidentService) CreateIncident(ctx context.Context, tenantID, userID i
 		if err != nil {
 			return 0, fmt.Errorf("create initial incident log: %w", err)
 		}
-		if err := insertIncidentLogImages(ctx, queries, logID, info.GetImages()); err != nil {
-			return 0, err
+
+		for _, image := range info.Images {
+			if err := queries.CreateIncidentLogImage(ctx, &models.CreateIncidentLogImageParams{
+				IncidentLogID: logID,
+				FileID:        image.FileId,
+				Remarks:       image.Remarks,
+			}); err != nil {
+				return 0, fmt.Errorf("attach file %d to incident log: %w", image.FileId, err)
+			}
 		}
 
 		return incidentID, nil
@@ -72,5 +76,6 @@ func (s *IncidentService) CreateIncident(ctx context.Context, tenantID, userID i
 	if err != nil {
 		return nil, err
 	}
+
 	return &incidentv1.CreateIncidentResponse{CreatedId: createdID}, nil
 }

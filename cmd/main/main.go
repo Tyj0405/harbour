@@ -74,13 +74,23 @@ func main() {
 					p.SetHTTP1(true)
 					p.SetUnencryptedHTTP2(true)
 
-					s := &http.Server{
-						Addr:      host,
-						Handler:   handler,
-						Protocols: p,
-						// https://blog.cloudflare.com/the-complete-guide-to-golang-net-http-timeouts/
-						ReadTimeout:  5 * time.Second,
-						WriteTimeout: 10 * time.Second,
+					var s *http.Server
+					if conf.Environment == env.DevEnvironment {
+						// nolint:gosec // intentional lack of read and write timeout for dev environment for debugger
+						s = &http.Server{
+							Addr:      host,
+							Handler:   handler,
+							Protocols: p,
+						}
+					} else {
+						s = &http.Server{
+							Addr:      host,
+							Handler:   handler,
+							Protocols: p,
+							// https://blog.cloudflare.com/the-complete-guide-to-golang-net-http-timeouts/
+							ReadTimeout:  5 * time.Second,
+							WriteTimeout: 10 * time.Second,
+						}
 					}
 
 					logger.Info(fmt.Sprintf("... Listening on %s", host))

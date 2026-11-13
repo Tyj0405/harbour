@@ -16,9 +16,7 @@ func incidentServiceError(err error) error {
 	case errors.Is(err, services.ErrInvalidLocation),
 		errors.Is(err, services.ErrInvalidFile),
 		errors.Is(err, services.ErrDuplicateFile),
-		errors.Is(err, services.ErrInvalidStatus),
-		errors.Is(err, common.ErrInvalidPageSize),
-		errors.Is(err, common.ErrInvalidPageOffset):
+		errors.Is(err, services.ErrInvalidStatus):
 		return connect.NewError(connect.CodeInvalidArgument, err.Error())
 	default:
 		return common.ErrInternal

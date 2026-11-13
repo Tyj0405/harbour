@@ -26,9 +26,6 @@ func (s *IncidentService) AppendIncidentLog(ctx context.Context, tenantID, userI
 		} else if err != nil {
 			return 0, fmt.Errorf("get incident before appending log: %w", err)
 		}
-		if err := validateImageInputs(ctx, queries, info.GetImages()); err != nil {
-			return 0, err
-		}
 
 		logID, err := queries.CreateIncidentLog(ctx, &models.CreateIncidentLogParams{
 			IncidentID:  request.GetId(),
@@ -40,8 +37,15 @@ func (s *IncidentService) AppendIncidentLog(ctx context.Context, tenantID, userI
 		if err != nil {
 			return 0, fmt.Errorf("append incident log: %w", err)
 		}
-		if err := insertIncidentLogImages(ctx, queries, logID, info.GetImages()); err != nil {
-			return 0, err
+
+		for _, image := range info.Images {
+			if err := queries.CreateIncidentLogImage(ctx, &models.CreateIncidentLogImageParams{
+				IncidentLogID: logID,
+				FileID:        image.FileId,
+				Remarks:       image.Remarks,
+			}); err != nil {
+				return 0, fmt.Errorf("attach file %d to incident log: %w", image.FileId, err)
+			}
 		}
 
 		return logID, nil
