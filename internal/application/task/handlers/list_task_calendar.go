@@ -5,17 +5,17 @@ import (
 
 	taskv1 "github.com/anchoranger/harbour/gen/harbour/task/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
-	"github.com/anchoranger/harbour/internal/ctx/claims"
-	"github.com/anchoranger/harbour/internal/infrastructure/auth"
+	"github.com/anchoranger/harbour/internal/auth"
+	"github.com/anchoranger/harbour/internal/ctx/user"
 )
 
 func (s *TaskHandler) ListTaskCalendar(ctx context.Context, request *taskv1.ListTaskCalendarRequest) (*taskv1.ListTaskCalendarResponse, error) {
-	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateRefresh) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
 	}
-	userClaims, _ := claims.FromContext(ctx)
 
-	response, err := s.service.ListTaskCalendar(ctx, userClaims.TenantId, request)
+	response, err := s.service.ListTaskCalendar(ctx, userContext.TenantId, request)
 	if err != nil {
 		return nil, taskServiceError(err)
 	}

@@ -16,9 +16,7 @@ func taskServiceError(err error) error {
 	case errors.Is(err, services.ErrAssignedUserNotFound),
 		errors.Is(err, services.ErrPortNotFound),
 		errors.Is(err, services.ErrInvalidStatus),
-		errors.Is(err, services.ErrInvalidCalendarRange),
-		errors.Is(err, common.ErrInvalidPageSize),
-		errors.Is(err, common.ErrInvalidPageOffset):
+		errors.Is(err, services.ErrInvalidCalendarRange):
 		return connect.NewError(connect.CodeInvalidArgument, err.Error())
 	default:
 		return common.ErrInternal

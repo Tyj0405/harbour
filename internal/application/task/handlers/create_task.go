@@ -5,17 +5,17 @@ import (
 
 	taskv1 "github.com/anchoranger/harbour/gen/harbour/task/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
-	"github.com/anchoranger/harbour/internal/ctx/claims"
-	"github.com/anchoranger/harbour/internal/infrastructure/auth"
+	"github.com/anchoranger/harbour/internal/auth"
+	"github.com/anchoranger/harbour/internal/ctx/user"
 )
 
 func (s *TaskHandler) CreateTask(ctx context.Context, request *taskv1.CreateTaskRequest) (*taskv1.CreateTaskResponse, error) {
-	if !claims.IsAuthenticated(ctx, auth.AuthenticationStateRefresh) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
 	}
-	userClaims, _ := claims.FromContext(ctx)
 
-	response, err := s.service.CreateTask(ctx, userClaims.TenantId, userClaims.UserId, request)
+	response, err := s.service.CreateTask(ctx, userContext.TenantId, userContext.UserId, request)
 	if err != nil {
 		return nil, taskServiceError(err)
 	}
