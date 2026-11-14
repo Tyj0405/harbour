@@ -86,7 +86,7 @@ func (reader *ProgressReader) Read(b []byte) (n int, err error) {
 	}
 
 	transferredBytes := copy(b, reader.buffer)
-	reader.buffer = reader.buffer[:transferredBytes]
+	reader.buffer = reader.buffer[transferredBytes:]
 	reader.UploadedBytes += transferredBytes
 
 	return transferredBytes, nil
