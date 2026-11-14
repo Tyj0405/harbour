@@ -71,7 +71,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 
 	filestore := file.GetLocalFileStore(global.Filestore.Filepath)
 
-	_ = email.NewClient(global.Smtp.Host, global.Smtp.Port, global.Smtp.Username, global.Smtp.Password, email.Address{global.Smtp.FromName, global.Smtp.FromMail}, global.Smtp.GetHeadersMap())
+	_ = email.NewClient(global.Smtp.Host, global.Smtp.Port, global.Smtp.Username, global.Smtp.Password, email.Address{Name: global.Smtp.FromName, Email: global.Smtp.FromMail}, global.Smtp.GetHeadersMap())
 
 	server := connect.NewServer(
 		interceptor.NewAuthInterceptor(authManager),

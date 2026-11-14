@@ -23,9 +23,9 @@ func NewClient(host string, port uint16, username, password string, sender Addre
 func (client *SmtpClient) SendMail(recipients []Address, subject, mimetype, content string) error {
 	sender := client.Sender
 
-	var recipientStrings []string
-	for _, recipient := range recipients {
-		recipientStrings = append(recipientStrings, recipient.ToString())
+	recipientStrings := make([]string, len(recipients))
+	for i, recipient := range recipients {
+		recipientStrings[i] = recipient.ToString()
 	}
 
 	message := gomail.NewMessage()
