@@ -17,8 +17,30 @@ type Pool struct {
 	config env.DatabaseConfig
 }
 
+func registerCustomTypes(conn *pgx.Conn, types []string) error {
+	for _, ty := range types {
+		t, err := conn.LoadType(context.Background(), ty)
+		if err != nil {
+			return err
+		}
+		conn.TypeMap().RegisterType(t)
+
+		t, err = conn.LoadType(context.Background(), fmt.Sprintf("_%v", ty))
+		if err != nil {
+			return err
+		}
+		conn.TypeMap().RegisterType(t)
+	}
+	return nil
+}
+
 func New(ctx context.Context, dbConfig env.DatabaseConfig) (*Pool, error) {
-	pool, err := pgxpool.New(ctx, dbConfig.AsPostgresDsn())
+	config, err := pgxpool.ParseConfig(dbConfig.AsPostgresDsn())
+	if err != nil {
+		return nil, err
+	}
+
+	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		return nil, err
 	}
@@ -26,27 +48,33 @@ func New(ctx context.Context, dbConfig env.DatabaseConfig) (*Pool, error) {
 	return &Pool{pool, dbConfig}, nil
 }
 
-// BeginWithSchema creates a new transaction and automatically alter schema to the specified schema.
-// schema is NOT sanitized before substitution. DO NOT USE USER INPUTTED VALUES!
-func (p *Pool) BeginWithSchema(ctx context.Context, schema string) (pgx.Tx, error) {
-	tx, err := p.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	// Can't bind param as it is DDL
-	query := fmt.Sprintf("SET LOCAL search_path TO \"%s\", public, extensions, gis;", schema)
-	if _, err = tx.Exec(ctx, query); err != nil {
-		return nil, err
-	}
-
-	return tx, nil
-}
-
-func (p *Pool) WithSchema[K any](ctx context.Context, schema string, fn func(ctx context.Context, tx pgx.Tx) (K, error)) (K, error) {
+func (p *Pool) WithSchema[K any](
+	ctx context.Context,
+	schema string,
+	fn func(ctx context.Context, tx pgx.Tx) (K, error),
+	afterConnect func(ctx context.Context, conn *pgx.Conn) error,
+) (K, error) {
 	var ret K
 
-	tx, err := p.BeginWithSchema(ctx, schema)
+	conn, err := p.Acquire(ctx)
+	if err != nil {
+		return ret, err
+	}
+	defer conn.Release()
+
+	query := fmt.Sprintf("SET search_path TO \"%s\", public, extensions, gis;", schema)
+	_, err = conn.Exec(ctx, query)
+	if err != nil {
+		return ret, err
+	}
+
+	if afterConnect != nil {
+		if err := afterConnect(ctx, conn.Conn()); err != nil {
+			return ret, err
+		}
+	}
+
+	tx, err := conn.Begin(ctx)
 	if err != nil {
 		return ret, err
 	}
@@ -77,18 +105,21 @@ func ConvertTenantIdToSchemaName(tenantId int64) string {
  Utility functions
 */
 
-// BeginWithTenantSchema creates a new transaction and automatically alter schema to the tenant schema.
-// See BeginWithSchema.
-func (p *Pool) BeginWithTenantSchema(ctx context.Context, tenantId int64) (pgx.Tx, error) {
-	return p.BeginWithSchema(ctx, ConvertTenantIdToSchemaName(tenantId))
-}
-
 func (p *Pool) WithTenantSchema[K any](ctx context.Context, tenantId int64, fn func(ctx context.Context, tx pgx.Tx) (K, error)) (K, error) {
-	return p.WithSchema(ctx, ConvertTenantIdToSchemaName(tenantId), fn)
+	return p.WithSchema(ctx, ConvertTenantIdToSchemaName(tenantId), fn, func(ctx context.Context, conn *pgx.Conn) error {
+		return registerCustomTypes(conn, []string{
+			"incident_status",
+			"navigation_status",
+			"policy_action",
+			"task_status",
+			"terminal_type",
+			"vessel_type",
+		})
+	})
 }
 
 func (p *Pool) WithRootSchema[K any](ctx context.Context, fn func(ctx context.Context, tx pgx.Tx) (K, error)) (K, error) {
-	return p.WithSchema(ctx, "root", fn)
+	return p.WithSchema(ctx, "root", fn, nil)
 }
 
 // CreateTenantSchema initializes the base multitenant schema with the schema name.
