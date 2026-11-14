@@ -8,4 +8,5 @@ var (
 	ErrUnauthorized           = connect.NewError(connect.CodePermissionDenied, "not enough permission")
 	ErrInternal               = connect.NewError(connect.CodeInternal, "something went wrong")
 	ErrConflict               = connect.NewError(connect.CodeAlreadyExists, "record already exists")
+	ErrNotFound               = connect.NewError(connect.CodeNotFound, "resource is not found")
 )
