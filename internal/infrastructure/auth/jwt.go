@@ -77,9 +77,9 @@ func (manager *JwtManager) Verify(tokenString Token) (*JwtClaims, error) {
 		}
 
 		switch tokenString.(type) {
-		case *AccessToken:
+		case AccessToken:
 			return manager.AccessToken.SecretKey, nil
-		case *RefreshToken:
+		case RefreshToken:
 			return manager.RefreshToken.SecretKey, nil
 		default:
 			return nil, errors.New("unexpected key type")
