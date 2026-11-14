@@ -37,6 +37,8 @@ services:
       JWT_ACCESS_EXPIRE_SECONDS: ${JWT_ACCESS_EXPIRE_SECONDS}
       JWT_REFRESH_ENCRYPT_KEY: ${JWT_REFRESH_ENCRYPT_KEY}
       JWT_REFRESH_EXPIRE_SECONDS: ${JWT_REFRESH_EXPIRE_SECONDS}
+      FILESTORE_TYPE: local
+      FILESTORE_FILEPATH: /srv/www
     volumes:
       - ./var/harbour/files:/srv/www
     depends_on:
