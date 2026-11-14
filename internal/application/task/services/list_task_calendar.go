@@ -11,18 +11,17 @@ import (
 )
 
 func (s *TaskService) ListTaskCalendar(ctx context.Context, tenantID int64, request *taskv1.ListTaskCalendarRequest) (*taskv1.ListTaskCalendarResponse, error) {
-	filter := request.GetFilter()
-	if filter == nil || filter.GetRangeStart() == nil || filter.GetRangeEnd() == nil {
+	if request.GetRangeStart() == nil || request.GetRangeEnd() == nil {
 		return nil, ErrInvalidCalendarRange
 	}
-	rangeStart := filter.GetRangeStart().AsTime()
-	rangeEnd := filter.GetRangeEnd().AsTime()
+	rangeStart := request.GetRangeStart().AsTime()
+	rangeEnd := request.GetRangeEnd().AsTime()
 	if !rangeStart.Before(rangeEnd) {
 		return nil, ErrInvalidCalendarRange
 	}
 
-	databaseStatuses := make([]models.TaskStatus, 0, len(filter.GetLatestStatus()))
-	for _, status := range filter.GetLatestStatus() {
+	databaseStatuses := make([]models.TaskStatus, 0, len(request.GetLatestStatus()))
+	for _, status := range request.GetLatestStatus() {
 		databaseStatus, err := taskStatusToDatabase(status)
 		if err != nil {
 			return nil, err
@@ -34,10 +33,10 @@ func (s *TaskService) ListTaskCalendar(ctx context.Context, tenantID int64, requ
 		return models.New(tx).ListTaskCalendar(ctx, &models.ListTaskCalendarParams{
 			RangeEnd:        rangeEnd,
 			RangeStart:      rangeStart,
-			PortIds:         filter.GetPortId(),
+			PortIds:         request.GetPortId(),
 			LatestStatuses:  databaseStatuses,
-			AssignedUserIds: filter.GetAssignedUserId(),
-			SearchQuery:     filter.GetQuery(),
+			AssignedUserIds: request.GetAssignedUserId(),
+			SearchQuery:     request.GetQuery(),
 		})
 	})
 	if err != nil {

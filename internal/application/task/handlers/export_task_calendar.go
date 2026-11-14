@@ -9,13 +9,13 @@ import (
 	"github.com/anchoranger/harbour/internal/ctx/user"
 )
 
-func (s *TaskHandler) ExportTaskCalendar(ctx context.Context, request *taskv1.ExportTaskCalendarRequest) (*taskv1.ExportTaskCalendarResponse, error) {
+func (s *TaskHandler) ExportTaskCalendarICal(ctx context.Context, request *taskv1.ExportTaskCalendarICalRequest) (*taskv1.ExportTaskCalendarICalResponse, error) {
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
 	}
 
-	response, err := s.service.ExportTaskCalendar(ctx, userContext.TenantId, request)
+	response, err := s.service.ExportTaskCalendarICal(ctx, userContext.TenantId, request)
 	if err != nil {
 		return nil, taskServiceError(err)
 	}

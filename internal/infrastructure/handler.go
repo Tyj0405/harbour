@@ -12,7 +12,13 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
+	"github.com/anchoranger/harbour/gen/harbour/cargo/v1/cargov1connect"
+	"github.com/anchoranger/harbour/gen/harbour/container/v1/containerv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/dashboard/v1/dashboardv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/incident/v1/incidentv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/notification/v1/notificationv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/shipping/list/v1/listv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/shipping/movement/v1/movementv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/task/v1/taskv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/tenant/v1/tenantv1connect"
 	incidenthandler "github.com/anchoranger/harbour/internal/application/incident/handlers"
@@ -29,9 +35,18 @@ import (
 
 func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger, global env.GlobalConfig) http.Handler {
 	checker := grpchealth.NewStaticChecker(
-		"harbour.auth.v1.AuthService",
-		"harbour.incident.v1.IncidentService",
-		"harbour.task.v1.TaskService",
+		authv1connect.AuthServiceName,
+		incidentv1connect.IncidentServiceName,
+		tenantv1connect.TenantServiceName,
+		cargov1connect.CargoServiceName,
+		containerv1connect.ContainerServiceName,
+		dashboardv1connect.UserDashboardServiceName,
+		dashboardv1connect.DashboardServiceName,
+		notificationv1connect.UserNotificationServiceName,
+		notificationv1connect.AdminNotificationServiceName,
+		listv1connect.ShippingListServiceName,
+		movementv1connect.ShippingMovementServiceName,
+		taskv1connect.TaskServiceName,
 	)
 
 	jwtManager := auth.NewJwtManager(auth.JwtConfiguration{
@@ -56,8 +71,16 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	grpchealth.Register(server, checker)
 	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager))
 	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger))
-	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger))
 	tenantv1connect.RegisterTenantServiceHandler(server, tenanthandler.NewHandler(pool, logger))
+	cargov1connect.RegisterCargoServiceHandler(server, &cargov1connect.UnimplementedCargoServiceHandler{})
+	containerv1connect.RegisterContainerServiceHandler(server, &containerv1connect.UnimplementedContainerServiceHandler{})
+	dashboardv1connect.RegisterUserDashboardServiceHandler(server, &dashboardv1connect.UnimplementedUserDashboardServiceHandler{})
+	dashboardv1connect.RegisterDashboardServiceHandler(server, &dashboardv1connect.UnimplementedDashboardServiceHandler{})
+	notificationv1connect.RegisterUserNotificationServiceHandler(server, &notificationv1connect.UnimplementedUserNotificationServiceHandler{})
+	notificationv1connect.RegisterAdminNotificationServiceHandler(server, &notificationv1connect.UnimplementedAdminNotificationServiceHandler{})
+	listv1connect.RegisterShippingListServiceHandler(server, &listv1connect.UnimplementedShippingListServiceHandler{})
+	movementv1connect.RegisterShippingMovementServiceHandler(server, &movementv1connect.UnimplementedShippingMovementServiceHandler{})
+	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)

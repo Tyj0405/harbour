@@ -70,5 +70,5 @@ func (s *TaskService) UpdateTask(ctx context.Context, tenantID int64, request *t
 	if updatedRows == 0 {
 		return nil, ErrTaskNotFound
 	}
-	return &taskv1.UpdateTaskResponse{UpdatedId: request.GetTaskId()}, nil
+	return &taskv1.UpdateTaskResponse{}, nil
 }

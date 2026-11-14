@@ -10,23 +10,25 @@ import (
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
 
-func (s *TaskService) ExportTaskCalendar(ctx context.Context, tenantID int64, request *taskv1.ExportTaskCalendarRequest) (*taskv1.ExportTaskCalendarResponse, error) {
+func (s *TaskService) ExportTaskCalendarICal(ctx context.Context, tenantID int64, request *taskv1.ExportTaskCalendarICalRequest) (*taskv1.ExportTaskCalendarICalResponse, error) {
 	calendar, err := s.ListTaskCalendar(ctx, tenantID, &taskv1.ListTaskCalendarRequest{
-		Filter: request.GetFilter(),
+		RangeStart:     request.GetRangeStart(),
+		RangeEnd:       request.GetRangeEnd(),
+		PortId:         request.GetPortId(),
+		LatestStatus:   request.GetLatestStatus(),
+		AssignedUserId: request.GetAssignedUserId(),
+		Query:          request.Query,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	rangeStart := request.GetFilter().GetRangeStart().AsTime().UTC()
-	return &taskv1.ExportTaskCalendarResponse{
-		Filename:    fmt.Sprintf("harbour-tasks-%s.ics", rangeStart.Format("20060102")),
-		ContentType: "text/calendar; charset=utf-8",
-		Content:     buildTaskCalendar(calendar.GetResults()),
+	return &taskv1.ExportTaskCalendarICalResponse{
+		Ical: buildTaskCalendar(calendar.GetResults()),
 	}, nil
 }
 
-func buildTaskCalendar(tasks []*taskv1.TaskSummary) []byte {
+func buildTaskCalendar(tasks []*taskv1.TaskSummary) string {
 	var calendar strings.Builder
 	writeCalendarLine(&calendar, "BEGIN:VCALENDAR")
 	writeCalendarLine(&calendar, "VERSION:2.0")
@@ -62,7 +64,7 @@ func buildTaskCalendar(tasks []*taskv1.TaskSummary) []byte {
 	}
 
 	writeCalendarLine(&calendar, "END:VCALENDAR")
-	return []byte(calendar.String())
+	return calendar.String()
 }
 
 func calendarDescription(task *typesv1.Task, status typesv1.TaskStatus) string {

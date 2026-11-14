@@ -16,7 +16,7 @@ func TestBuildTaskCalendar(t *testing.T) {
 	end := start.Add(90 * time.Minute)
 	createdAt := start.Add(-24 * time.Hour)
 
-	content := string(buildTaskCalendar([]*taskv1.TaskSummary{{
+	content := buildTaskCalendar([]*taskv1.TaskSummary{{
 		Info: &typesv1.Task{
 			Id:          42,
 			Name:        "Inspect crane, zone A",
@@ -30,7 +30,7 @@ func TestBuildTaskCalendar(t *testing.T) {
 			CreatedAt: timestamppb.New(createdAt),
 		},
 		LatestStatus: typesv1.TaskStatus_TASK_STATUS_ONGOING,
-	}}))
+	}})
 
 	checks := []string{
 		"BEGIN:VCALENDAR\r\n",
@@ -54,10 +54,8 @@ func TestListTaskCalendarRejectsInvalidRange(t *testing.T) {
 	service := &TaskService{}
 
 	_, err := service.ListTaskCalendar(t.Context(), 1, &taskv1.ListTaskCalendarRequest{
-		Filter: &taskv1.TaskCalendarFilter{
-			RangeStart: start,
-			RangeEnd:   start,
-		},
+		RangeStart: start,
+		RangeEnd:   start,
 	})
 	if err != ErrInvalidCalendarRange {
 		t.Fatalf("ListTaskCalendar() error = %v, want %v", err, ErrInvalidCalendarRange)

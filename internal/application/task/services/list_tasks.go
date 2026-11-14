@@ -12,16 +12,8 @@ import (
 )
 
 func (s *TaskService) ListTasks(ctx context.Context, tenantID int64, request *taskv1.ListTasksRequest) (*taskv1.ListTasksResponse, error) {
-	currentPage := uint32(1)
-	pageSize := uint32(20)
-	if pagination := request.GetPagination(); pagination != nil {
-		if pagination.GetPage() > 0 {
-			currentPage = pagination.GetPage()
-		}
-		if pagination.GetPageSize() > 0 {
-			pageSize = pagination.GetPageSize()
-		}
-	}
+	currentPage := request.Pagination.Page
+	pageSize := request.Pagination.PageSize
 
 	databaseStatuses := make([]models.TaskStatus, 0, len(request.GetLatestStatus()))
 	for _, status := range request.GetLatestStatus() {
