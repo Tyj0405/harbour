@@ -40,6 +40,9 @@ func (f *FileHandler) UploadFile(ctx context.Context, stream filev1connect.FileS
 		}, func(uploadedKB uint64) error {
 			return stream.Send(&filev1.UploadFileResponse{Response: &filev1.UploadFileResponse_UploadedKb{UploadedKb: uploadedKB}})
 		})
+		if err != nil {
+			return common.ErrInternal
+		}
 
 		err = stream.Send(&filev1.UploadFileResponse{Response: &filev1.UploadFileResponse_CreatedId{CreatedId: fileId}})
 		if err != nil {
