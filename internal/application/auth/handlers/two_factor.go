@@ -12,8 +12,8 @@ import (
 )
 
 func (s *AuthHandler) SendSmsCode(ctx context.Context, req *authv1.SendSmsCodeRequest) (*authv1.SendSmsCodeResponse, error) {
-	var userContext auth.UserAuthenticationContext
-	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
 		return nil, common.ErrUnauthenticated
 	}
 
@@ -26,8 +26,8 @@ func (s *AuthHandler) SendSmsCode(ctx context.Context, req *authv1.SendSmsCodeRe
 }
 
 func (s *AuthHandler) SendEmailCode(ctx context.Context, req *authv1.SendEmailCodeRequest) (*authv1.SendEmailCodeResponse, error) {
-	var userContext auth.UserAuthenticationContext
-	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
 		return nil, common.ErrUnauthenticated
 	}
 
@@ -40,8 +40,8 @@ func (s *AuthHandler) SendEmailCode(ctx context.Context, req *authv1.SendEmailCo
 }
 
 func (s *AuthHandler) GetTwoFactor(ctx context.Context, _ *authv1.GetTwoFactorRequest) (*authv1.GetTwoFactorResponse, error) {
-	var userContext auth.UserAuthenticationContext
-	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
 		return nil, common.ErrUnauthenticated
 	}
 
@@ -54,8 +54,8 @@ func (s *AuthHandler) GetTwoFactor(ctx context.Context, _ *authv1.GetTwoFactorRe
 }
 
 func (s *AuthHandler) SubmitTwoFactor(ctx context.Context, req *authv1.SubmitTwoFactorRequest) (*authv1.SubmitTwoFactorResponse, error) {
-	var userContext auth.UserAuthenticationContext
-	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
 		return nil, common.ErrUnauthenticated
 	}
 
