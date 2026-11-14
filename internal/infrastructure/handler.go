@@ -67,7 +67,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	})
 	authManager := auth.NewAuthManager(pool, redis, jwtManager)
 
-	filestore := file.GetLocalFileStore("/srv/www")
+	filestore := file.GetLocalFileStore(global.Filestore.Filepath)
 
 	server := connect.NewServer(
 		interceptor.NewAuthInterceptor(authManager),
