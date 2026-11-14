@@ -10,7 +10,6 @@ import (
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	incidentv1 "github.com/anchoranger/harbour/gen/harbour/incident/v1"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
-	"github.com/anchoranger/harbour/internal/application/common"
 )
 
 func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, request *incidentv1.ListIncidentsRequest) (*incidentv1.ListIncidentsResponse, error) {
