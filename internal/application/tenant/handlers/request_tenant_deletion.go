@@ -16,10 +16,12 @@ func (s *TenantHandler) RequestTenantDeletion(ctx context.Context, _ *v1.Request
 		return nil, common.ErrUnauthenticated
 	}
 	if !userContext.IsAuthenticated(auth.AuthenticationStateFull) {
-		return nil, common.ErrUnauthenticated
+		return nil, common.ErrNeedFullAuthentication
 	}
 
-	// TODO: Check user perms
+	if !userContext.CanAction(auth.DeleteTenant) {
+		return nil, common.ErrUnauthorized
+	}
 
 	_, err := s.pool.Exec(ctx, fmt.Sprintf("ALTER SCHEMA t%[1]d TO d%[1]d", userContext.TenantId))
 	if err != nil {
