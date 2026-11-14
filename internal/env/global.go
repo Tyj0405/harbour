@@ -20,6 +20,7 @@ type GlobalConfig struct {
 	Redis         RedisConfig         `ignored:"true"`
 	Jwt           JwtConfig           `ignored:"true"`
 	Filestore     FilestoreConfig     `ignored:"true"`
+	Smtp          SmtpConfig          `ignored:"true"`
 	Observability ObservabilityConfig `ignored:"true"`
 }
 
@@ -33,6 +34,7 @@ func LoadGlobalConfig() GlobalConfig {
 	config.Redis = LoadRedisConfig()
 	config.Jwt = LoadJwtConfig()
 	config.Filestore = LoadFilestoreConfig()
+	config.Smtp = LoadSmtpConfig()
 	config.Observability = LoadObservabilityConfig()
 	return config
 }

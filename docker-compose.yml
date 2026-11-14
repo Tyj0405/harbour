@@ -39,6 +39,14 @@ services:
       JWT_REFRESH_EXPIRE_SECONDS: ${JWT_REFRESH_EXPIRE_SECONDS}
       FILESTORE_TYPE: local
       FILESTORE_FILEPATH: /srv/www
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME}
+      SMTP_FROM_MAIL: ${SMTP_FROM_MAIL}
+      SMTP_AUTHENTICATION_MODE: basic
+      SMTP_USERNAME: ${SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_HEADERS: ${SMTP_HEADERS}
     volumes:
       - ./var/harbour/files:/srv/www
     depends_on:
