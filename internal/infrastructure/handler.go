@@ -21,7 +21,6 @@ import (
 	"github.com/anchoranger/harbour/gen/harbour/cargo/v1/cargov1connect"
 	"github.com/anchoranger/harbour/gen/harbour/container/v1/containerv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/dashboard/v1/dashboardv1connect"
-	"github.com/anchoranger/harbour/gen/harbour/incident/v1/incidentv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/notification/v1/notificationv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/shipping/list/v1/listv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/shipping/movement/v1/movementv1connect"
