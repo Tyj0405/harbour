@@ -25,9 +25,9 @@ import (
 	"github.com/anchoranger/harbour/gen/harbour/shipping/list/v1/listv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/shipping/movement/v1/movementv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/task/v1/taskv1connect"
-
 	"github.com/anchoranger/harbour/gen/harbour/tenant/v1/tenantv1connect"
 	incidenthandler "github.com/anchoranger/harbour/internal/application/incident/handlers"
+	taskhandler "github.com/anchoranger/harbour/internal/application/task/handlers"
 	tenanthandler "github.com/anchoranger/harbour/internal/application/tenant/handlers"
 
 	"github.com/anchoranger/harbour/gen/harbour/auth/v1/authv1connect"
@@ -89,7 +89,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	notificationv1connect.RegisterAdminNotificationServiceHandler(server, &notificationv1connect.UnimplementedAdminNotificationServiceHandler{})
 	listv1connect.RegisterShippingListServiceHandler(server, &listv1connect.UnimplementedShippingListServiceHandler{})
 	movementv1connect.RegisterShippingMovementServiceHandler(server, &movementv1connect.UnimplementedShippingMovementServiceHandler{})
-	taskv1connect.RegisterTaskServiceHandler(server, &taskv1connect.UnimplementedTaskServiceHandler{})
+	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)
