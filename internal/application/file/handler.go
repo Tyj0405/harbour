@@ -1,9 +1,10 @@
 package file
 
 import (
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
 	"github.com/anchoranger/harbour/internal/infrastructure/file"
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 type FileHandler struct {

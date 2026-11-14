@@ -63,6 +63,4 @@ func (f *FileService) GetFileContent(ctx context.Context, tenantId, fileID int64
 	return f.filestore.Get(ctx, file.Url)
 }
 
-var (
-	ErrNotFound = errors.New("file is not found")
-)
+var ErrNotFound = errors.New("file is not found")
