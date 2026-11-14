@@ -11,7 +11,7 @@ import (
 )
 
 func (s *TaskService) AssignTasks(ctx context.Context, tenantID int64, request *taskv1.AssignTasksRequest) (*taskv1.AssignTasksResponse, error) {
-	updatedIDs, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) ([]int64, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) ([]int64, error) {
 		queries := models.New(tx)
 
 		exists, err := queries.TaskAssigneeExists(ctx, request.GetAssignedUserId())
@@ -37,5 +37,5 @@ func (s *TaskService) AssignTasks(ctx context.Context, tenantID int64, request *
 	if err != nil {
 		return nil, err
 	}
-	return &taskv1.AssignTasksResponse{UpdatedTaskId: updatedIDs}, nil
+	return &taskv1.AssignTasksResponse{}, nil
 }
