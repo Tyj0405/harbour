@@ -10,7 +10,8 @@ import (
 )
 
 func (s *AuthHandler) Logout(ctx context.Context, req *authv1.LogoutRequest) (*authv1.LogoutResponse, error) {
-	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateTwoFactor) {
 		return nil, common.ErrUnauthenticated
 	}
 

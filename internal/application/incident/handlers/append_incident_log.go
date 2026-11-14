@@ -10,8 +10,8 @@ import (
 )
 
 func (s *IncidentHandler) AppendIncidentLog(ctx context.Context, req *incidentv1.AppendIncidentLogRequest) (*incidentv1.AppendIncidentLogResponse, error) {
-	var userContext auth.UserAuthenticationContext
-	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
 	}
 
