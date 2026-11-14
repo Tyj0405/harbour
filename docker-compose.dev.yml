@@ -1,19 +1,15 @@
 services:
-  harbour-server:
-    environment:
-      ENVIRONMENT: "development"
-      OTEL_LOG_LEVEL: "development"
-      OTEL_LOG_STDOUT: true
-    ports:
-      - "8080:8080"
-    develop:
-      watch:
-         - path: .
-           include: "*.go"
-           action: rebuild
   harbour-db:
     ports:
       - "5432:5432"
   harbour-redis:
     ports:
       - "6379:6379"
+  harbour-server: !reset null
+  grpcui:
+    image: fullstorydev/grpcui
+    command: ["-plaintext", "host.docker.internal:8080"]
+    ports:
+      - "8081:8080"
+    extra_hosts:
+      - host.docker.internal:host-gateway
