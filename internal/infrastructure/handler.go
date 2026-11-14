@@ -12,6 +12,8 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
+	"github.com/anchoranger/harbour/internal/infrastructure/email"
+
 	"github.com/anchoranger/harbour/gen/harbour/file/v1/filev1connect"
 	filehandler "github.com/anchoranger/harbour/internal/application/file"
 	"github.com/anchoranger/harbour/internal/infrastructure/file"
@@ -68,6 +70,8 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	authManager := auth.NewAuthManager(pool, redis, jwtManager)
 
 	filestore := file.GetLocalFileStore(global.Filestore.Filepath)
+
+	_ = email.NewClient(global.Smtp.Host, global.Smtp.Port, global.Smtp.Username, global.Smtp.Password, email.Address{Name: global.Smtp.FromName, Email: global.Smtp.FromMail}, global.Smtp.GetHeadersMap())
 
 	server := connect.NewServer(
 		interceptor.NewAuthInterceptor(authManager),

@@ -10,6 +10,8 @@
       <env name="DATABASE_PORT" value="5432" />
       <env name="DATABASE_USER" value="harbour" />
       <env name="ENVIRONMENT" value="development" />
+      <env name="FILESTORE_FILEPATH" value="./var/harbour/files" />
+      <env name="FILESTORE_TYPE" value="local" />
       <env name="JWT_ACCESS_ENCRYPT_KEY" value="ZwNSJe64VHrkV43Nsc2ROHBptaWfXotfCArzmbZrj/U=" />
       <env name="JWT_ACCESS_EXPIRE_SECONDS" value="900" />
       <env name="JWT_REFRESH_ENCRYPT_KEY" value="tyuI9MyVbSRQAbRf8M6EjRuQXcbgcgKFL3Nyl8IltLI=" />
@@ -19,9 +21,15 @@
       <env name="OTEL_LOG_STDOUT" value="true" />
       <env name="REDIS_HOST" value="localhost" />
       <env name="REDIS_PORT" value="6379" />
+      <env name="SMTP_AUTHENTICATION_MODE" value="basic" />
+      <env name="SMTP_FROM_MAIL" value="example@mail.com" />
+      <env name="SMTP_FROM_NAME" value="Example" />
+      <env name="SMTP_HEADERS" value="X-PM-Message-Stream: outbound" />
+      <env name="SMTP_HOST" value="localhost" />
+      <env name="SMTP_PASSWORD" value="" />
+      <env name="SMTP_PORT" value="8025" />
+      <env name="SMTP_USERNAME" value="" />
       <env name="TIMEZONE" value="Asia/Kuala_Lumpur" />
-      <env name="FILESTORE_TYPE" value="local" />
-      <env name="FILESTORE_FILEPATH" value="./var/harbour/files" />
     </envs>
     <kind value="PACKAGE" />
     <package value="github.com/anchoranger/harbour/cmd/main" />
