@@ -3,6 +3,7 @@ package file
 import (
 	"bufio"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -47,7 +48,7 @@ func (store *LocalFileStore) Save(ctx context.Context, filename string, reader i
 
 	w := bufio.NewWriter(file)
 	_, err = w.ReadFrom(reader)
-	if err != nil {
+	if !errors.Is(err, io.EOF) && err != nil {
 		return "", err
 	}
 

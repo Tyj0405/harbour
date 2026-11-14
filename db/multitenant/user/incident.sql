@@ -225,3 +225,29 @@ RETURNING id;
 -- name: CreateIncidentLogImage :exec
 INSERT INTO incident_log_images (incident_log_id, file_id, remarks)
 VALUES (sqlc.arg(incident_log_id), sqlc.arg(file_id), sqlc.narg(remarks));
+
+-- Locks and returns the current location fields used to validate and serialize
+-- concurrent incident updates.
+-- name: GetIncidentForUpdate :one
+SELECT port_id,
+       berth_id,
+       wharf_id,
+       terminal_id
+FROM incidents
+WHERE id = sqlc.arg(incident_id)
+FOR UPDATE;
+
+-- Updates the incident's editable summary and location fields. The service
+-- supplies the effective location, including unchanged values.
+-- name: UpdateIncident :execrows
+UPDATE incidents
+SET description = CASE
+                      WHEN sqlc.arg(update_description)::boolean
+                          THEN sqlc.arg(description)::text
+                      ELSE description
+    END,
+    port_id = sqlc.arg(port_id)::bigint,
+    berth_id = sqlc.narg(berth_id)::bigint,
+    wharf_id = sqlc.narg(wharf_id)::bigint,
+    terminal_id = sqlc.narg(terminal_id)::bigint
+WHERE id = sqlc.arg(incident_id)::bigint;
