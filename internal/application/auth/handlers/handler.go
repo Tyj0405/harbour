@@ -1,8 +1,9 @@
 package handlers
 
 import (
-	"github.com/anchoranger/harbour/internal/infrastructure/email"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
+	"github.com/anchoranger/harbour/internal/infrastructure/email"
 
 	"github.com/anchoranger/harbour/internal/application/auth/services"
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"
