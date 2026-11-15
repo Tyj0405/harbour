@@ -9,9 +9,10 @@ import (
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	taskv1 "github.com/anchoranger/harbour/gen/harbour/task/v1"
+	notificationservices "github.com/anchoranger/harbour/internal/application/notification/services"
 )
 
-func (s *TaskService) UpdateTask(ctx context.Context, tenantID int64, request *taskv1.UpdateTaskRequest) (*taskv1.UpdateTaskResponse, error) {
+func (s *TaskService) UpdateTask(ctx context.Context, tenantID, userID int64, request *taskv1.UpdateTaskRequest) (*taskv1.UpdateTaskResponse, error) {
 	info := request.GetInfo()
 
 	var startAt *time.Time
@@ -48,7 +49,7 @@ func (s *TaskService) UpdateTask(ctx context.Context, tenantID int64, request *t
 			}
 		}
 
-		return queries.UpdateTask(ctx, &models.UpdateTaskParams{
+		updatedRows, err := queries.UpdateTask(ctx, &models.UpdateTaskParams{
 			UpdateAssignedUser: info.AssignedUserId != nil,
 			AssignedUserID:     info.GetAssignedUserId(),
 			UpdatePort:         info.PortId != nil,
@@ -63,6 +64,25 @@ func (s *TaskService) UpdateTask(ctx context.Context, tenantID int64, request *t
 			EndAt:              endAt,
 			TaskID:             request.GetTaskId(),
 		})
+		if err != nil || updatedRows == 0 {
+			return updatedRows, err
+		}
+
+		task, err := queries.GetTaskSummary(ctx, request.GetTaskId())
+		if err != nil {
+			return 0, fmt.Errorf("get updated task: %w", err)
+		}
+		if err := notificationservices.CreateAutomaticNotification(
+			ctx,
+			queries,
+			userID,
+			"Task updated: "+task.Name,
+			fmt.Sprintf("Task TSK-%d details have been updated.", task.ID),
+			task.AssignedUserID,
+		); err != nil {
+			return 0, err
+		}
+		return updatedRows, nil
 	})
 	if err != nil {
 		return nil, err

@@ -15,7 +15,7 @@ func (s *TaskHandler) AssignTasks(ctx context.Context, request *taskv1.AssignTas
 		return nil, common.ErrUnauthenticated
 	}
 
-	response, err := s.service.AssignTasks(ctx, userContext.TenantId, request)
+	response, err := s.service.AssignTasks(ctx, userContext.TenantId, userContext.UserId, request)
 	if err != nil {
 		return nil, taskServiceError(err)
 	}
