@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/grpchealth/v2"
 	"connectrpc.com/grpcreflect/v2"
 	"connectrpc.com/validate"
+	"github.com/go-redis/redis_rate/v10"
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
@@ -74,7 +75,10 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 
 	emailClient := email.NewClient(global.Smtp.Host, global.Smtp.Port, global.Smtp.Username, global.Smtp.Password, email.Address{Name: global.Smtp.FromName, Email: global.Smtp.FromMail}, global.Smtp.GetHeadersMap())
 
+	redisRateLimiter := redis_rate.NewLimiter(redis)
+
 	server := connect.NewServer(
+		interceptor.NewRateLimitInterceptor(redisRateLimiter),
 		interceptor.NewAuthInterceptor(authManager),
 		validate.NewServerInterceptor(),
 	)
