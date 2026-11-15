@@ -72,7 +72,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 
 	filestore := file.GetLocalFileStore(global.Filestore.Filepath)
 
-	_ = email.NewClient(global.Smtp.Host, global.Smtp.Port, global.Smtp.Username, global.Smtp.Password, email.Address{Name: global.Smtp.FromName, Email: global.Smtp.FromMail}, global.Smtp.GetHeadersMap())
+	emailClient := email.NewClient(global.Smtp.Host, global.Smtp.Port, global.Smtp.Username, global.Smtp.Password, email.Address{Name: global.Smtp.FromName, Email: global.Smtp.FromMail}, global.Smtp.GetHeadersMap())
 
 	server := connect.NewServer(
 		interceptor.NewAuthInterceptor(authManager),
@@ -82,7 +82,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 		grpcreflect.Register(server)
 	}
 	grpchealth.Register(server, checker)
-	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager))
+	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager, emailClient))
 	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger))
 	tenantv1connect.RegisterTenantServiceHandler(server, tenanthandler.NewHandler(pool, logger))
 	filev1connect.RegisterFileServiceHandler(server, filehandler.NewHandler(pool, logger, filestore))
