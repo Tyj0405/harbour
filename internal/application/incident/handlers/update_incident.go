@@ -15,7 +15,7 @@ func (s *IncidentHandler) UpdateIncident(ctx context.Context, request *incidentv
 		return nil, common.ErrUnauthenticated
 	}
 
-	response, err := s.service.UpdateIncident(ctx, userContext.TenantId, request)
+	response, err := s.service.UpdateIncident(ctx, userContext.TenantId, userContext.UserId, request)
 	if err != nil {
 		return nil, incidentServiceError(err)
 	}

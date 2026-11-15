@@ -8,6 +8,7 @@ import (
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	incidentv1 "github.com/anchoranger/harbour/gen/harbour/incident/v1"
+	notificationservices "github.com/anchoranger/harbour/internal/application/notification/services"
 )
 
 func (s *IncidentService) CreateIncident(ctx context.Context, tenantID, userID int64, request *incidentv1.CreateIncidentRequest) (*incidentv1.CreateIncidentResponse, error) {
@@ -69,6 +70,21 @@ func (s *IncidentService) CreateIncident(ctx context.Context, tenantID, userID i
 			}); err != nil {
 				return 0, fmt.Errorf("attach file %d to incident log: %w", image.FileId, err)
 			}
+		}
+
+		administratorIDs, err := queries.ListAdministratorUserIDs(ctx)
+		if err != nil {
+			return 0, fmt.Errorf("list incident administrators: %w", err)
+		}
+		if err := notificationservices.CreateAutomaticNotification(
+			ctx,
+			queries,
+			userID,
+			fmt.Sprintf("New incident reported: INC-%d", incidentID),
+			info.GetDescription(),
+			administratorIDs...,
+		); err != nil {
+			return 0, err
 		}
 
 		return incidentID, nil

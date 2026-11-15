@@ -9,9 +9,10 @@ import (
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	incidentv1 "github.com/anchoranger/harbour/gen/harbour/incident/v1"
+	notificationservices "github.com/anchoranger/harbour/internal/application/notification/services"
 )
 
-func (s *IncidentService) UpdateIncident(ctx context.Context, tenantID int64, request *incidentv1.UpdateIncidentRequest) (*incidentv1.UpdateIncidentResponse, error) {
+func (s *IncidentService) UpdateIncident(ctx context.Context, tenantID, userID int64, request *incidentv1.UpdateIncidentRequest) (*incidentv1.UpdateIncidentResponse, error) {
 	info := request.GetInfo()
 
 	updatedRows, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (int64, error) {
@@ -65,7 +66,7 @@ func (s *IncidentService) UpdateIncident(ctx context.Context, tenantID int64, re
 			return 0, ErrInvalidLocation
 		}
 
-		return queries.UpdateIncident(ctx, &models.UpdateIncidentParams{
+		updatedRows, err := queries.UpdateIncident(ctx, &models.UpdateIncidentParams{
 			UpdateDescription: info.Description != nil,
 			Description:       info.GetDescription(),
 			PortID:            portID,
@@ -74,6 +75,25 @@ func (s *IncidentService) UpdateIncident(ctx context.Context, tenantID int64, re
 			TerminalID:        terminalID,
 			IncidentID:        request.GetId(),
 		})
+		if err != nil || updatedRows == 0 {
+			return updatedRows, err
+		}
+
+		incident, err := queries.GetIncidentSummary(ctx, request.GetId())
+		if err != nil {
+			return 0, fmt.Errorf("get updated incident: %w", err)
+		}
+		if err := notificationservices.CreateAutomaticNotification(
+			ctx,
+			queries,
+			userID,
+			fmt.Sprintf("Incident INC-%d updated", incident.ID),
+			"An incident you reported has been updated.",
+			incident.CreatedBy,
+		); err != nil {
+			return 0, err
+		}
+		return updatedRows, nil
 	})
 	if err != nil {
 		return nil, err
