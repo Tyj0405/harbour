@@ -37,6 +37,7 @@ func (s *TaskService) AppendTaskLog(ctx context.Context, tenantID, userID int64,
 		if err != nil {
 			return 0, fmt.Errorf("append task log: %w", err)
 		}
+
 		return logID, nil
 	})
 	if err != nil {

@@ -29,6 +29,7 @@ import (
 	"github.com/anchoranger/harbour/gen/harbour/task/v1/taskv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/tenant/v1/tenantv1connect"
 	incidenthandler "github.com/anchoranger/harbour/internal/application/incident/handlers"
+	notificationhandler "github.com/anchoranger/harbour/internal/application/notification/handlers"
 	taskhandler "github.com/anchoranger/harbour/internal/application/task/handlers"
 	tenanthandler "github.com/anchoranger/harbour/internal/application/tenant/handlers"
 
@@ -89,8 +90,8 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	containerv1connect.RegisterContainerServiceHandler(server, &containerv1connect.UnimplementedContainerServiceHandler{})
 	dashboardv1connect.RegisterUserDashboardServiceHandler(server, &dashboardv1connect.UnimplementedUserDashboardServiceHandler{})
 	dashboardv1connect.RegisterDashboardServiceHandler(server, &dashboardv1connect.UnimplementedDashboardServiceHandler{})
-	notificationv1connect.RegisterUserNotificationServiceHandler(server, &notificationv1connect.UnimplementedUserNotificationServiceHandler{})
-	notificationv1connect.RegisterAdminNotificationServiceHandler(server, &notificationv1connect.UnimplementedAdminNotificationServiceHandler{})
+	notificationv1connect.RegisterUserNotificationServiceHandler(server, notificationhandler.NewUserHandler(pool, logger))
+	notificationv1connect.RegisterAdminNotificationServiceHandler(server, notificationhandler.NewAdminHandler(pool, logger))
 	listv1connect.RegisterShippingListServiceHandler(server, &listv1connect.UnimplementedShippingListServiceHandler{})
 	movementv1connect.RegisterShippingMovementServiceHandler(server, &movementv1connect.UnimplementedShippingMovementServiceHandler{})
 	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger))
