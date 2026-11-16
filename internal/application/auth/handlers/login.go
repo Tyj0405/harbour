@@ -25,7 +25,7 @@ import (
 // A viable fix would be to login and logout when successfully logged to in invalidate the old
 // tokens.
 func (s *AuthHandler) Login(ctx context.Context, req *authv1.LoginRequest) (*authv1.LoginResponse, error) {
-	res, err := s.limiter.Allow(ctx, "login-"+req.Username, redis_rate.PerMinute(1))
+	res, err := s.limiter.Allow(ctx, "login-"+req.Username, redis_rate.PerMinute(5))
 	if err != nil {
 		return nil, common.ErrInternal
 	}
