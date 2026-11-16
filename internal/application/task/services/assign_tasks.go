@@ -10,7 +10,7 @@ import (
 	taskv1 "github.com/anchoranger/harbour/gen/harbour/task/v1"
 )
 
-func (s *TaskService) AssignTasks(ctx context.Context, tenantID int64, request *taskv1.AssignTasksRequest) (*taskv1.AssignTasksResponse, error) {
+func (s *TaskService) AssignTasks(ctx context.Context, tenantID, userID int64, request *taskv1.AssignTasksRequest) (*taskv1.AssignTasksResponse, error) {
 	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) ([]int64, error) {
 		queries := models.New(tx)
 
@@ -31,6 +31,23 @@ func (s *TaskService) AssignTasks(ctx context.Context, tenantID int64, request *
 		}
 		if len(updatedIDs) != len(request.GetTaskId()) {
 			return nil, ErrTaskNotFound
+		}
+
+		for _, taskID := range updatedIDs {
+			task, err := queries.GetTaskSummary(ctx, taskID)
+			if err != nil {
+				return nil, fmt.Errorf("get assigned task: %w", err)
+			}
+			if err := s.notificationDispatch.Create(
+				ctx,
+				queries,
+				userID,
+				"Task assigned: "+task.Name,
+				fmt.Sprintf("Task TSK-%d has been assigned to you.", task.ID),
+				request.GetAssignedUserId(),
+			); err != nil {
+				return nil, err
+			}
 		}
 		return updatedIDs, nil
 	})

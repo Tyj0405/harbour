@@ -21,7 +21,8 @@ func (s *IncidentService) AppendIncidentLog(ctx context.Context, tenantID, userI
 	createdID, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (int64, error) {
 		queries := models.New(tx)
 
-		if _, err := queries.GetIncidentSummary(ctx, request.GetId()); errors.Is(err, pgx.ErrNoRows) {
+		incident, err := queries.GetIncidentSummary(ctx, request.GetId())
+		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, ErrIncidentNotFound
 		} else if err != nil {
 			return 0, fmt.Errorf("get incident before appending log: %w", err)
@@ -46,6 +47,17 @@ func (s *IncidentService) AppendIncidentLog(ctx context.Context, tenantID, userI
 			}); err != nil {
 				return 0, fmt.Errorf("attach file %d to incident log: %w", image.FileId, err)
 			}
+		}
+
+		if err := s.notificationDispatch.Create(
+			ctx,
+			queries,
+			userID,
+			fmt.Sprintf("Incident INC-%d updated", incident.ID),
+			"A new status update was added to an incident you reported.",
+			incident.CreatedBy,
+		); err != nil {
+			return 0, err
 		}
 
 		return logID, nil

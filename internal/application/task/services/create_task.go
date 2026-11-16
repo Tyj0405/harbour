@@ -61,6 +61,17 @@ func (s *TaskService) CreateTask(ctx context.Context, tenantID, userID int64, re
 			return 0, fmt.Errorf("create initial task log: %w", err)
 		}
 
+		if err := s.notificationDispatch.Create(
+			ctx,
+			queries,
+			userID,
+			"New task assigned: "+info.GetName(),
+			fmt.Sprintf("Task TSK-%d has been assigned to you.", taskID),
+			info.GetAssignedUserId(),
+		); err != nil {
+			return 0, err
+		}
+
 		return taskID, nil
 	})
 	if err != nil {

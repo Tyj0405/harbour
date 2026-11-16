@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 	taskv1 "github.com/anchoranger/harbour/gen/harbour/task/v1"
 )
 
-func (s *TaskService) UpdateTask(ctx context.Context, tenantID int64, request *taskv1.UpdateTaskRequest) (*taskv1.UpdateTaskResponse, error) {
+func (s *TaskService) UpdateTask(ctx context.Context, tenantID, userID int64, request *taskv1.UpdateTaskRequest) (*taskv1.UpdateTaskResponse, error) {
 	info := request.GetInfo()
 
 	var startAt *time.Time
@@ -26,29 +27,29 @@ func (s *TaskService) UpdateTask(ctx context.Context, tenantID int64, request *t
 		endAt = info.GetEndAt().AsTime()
 	}
 
-	updatedRows, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (int64, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		queries := models.New(tx)
 
 		if info.AssignedUserId != nil {
 			exists, err := queries.TaskAssigneeExists(ctx, info.GetAssignedUserId())
 			if err != nil {
-				return 0, fmt.Errorf("check assigned user: %w", err)
+				return nil, fmt.Errorf("check assigned user: %w", err)
 			}
 			if !exists {
-				return 0, ErrAssignedUserNotFound
+				return nil, ErrAssignedUserNotFound
 			}
 		}
 		if info.PortId != nil {
 			exists, err := queries.TaskPortExists(ctx, info.GetPortId())
 			if err != nil {
-				return 0, fmt.Errorf("check task port: %w", err)
+				return nil, fmt.Errorf("check task port: %w", err)
 			}
 			if !exists {
-				return 0, ErrPortNotFound
+				return nil, ErrPortNotFound
 			}
 		}
 
-		return queries.UpdateTask(ctx, &models.UpdateTaskParams{
+		_, err := queries.UpdateTask(ctx, &models.UpdateTaskParams{
 			UpdateAssignedUser: info.AssignedUserId != nil,
 			AssignedUserID:     info.GetAssignedUserId(),
 			UpdatePort:         info.PortId != nil,
@@ -63,12 +64,30 @@ func (s *TaskService) UpdateTask(ctx context.Context, tenantID int64, request *t
 			EndAt:              endAt,
 			TaskID:             request.GetTaskId(),
 		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrTaskNotFound
+		}
+		if err != nil {
+			return nil, fmt.Errorf("update task: %w", err)
+		}
+
+		if info.AssignedUserId != nil {
+			if err := s.notificationDispatch.Create(
+				ctx,
+				queries,
+				userID,
+				fmt.Sprintf("Task assigned: TSK-%d", request.TaskId),
+				fmt.Sprintf("Task TSK-%d details have been reassigned to you.", request.TaskId),
+				info.GetAssignedUserId(),
+			); err != nil {
+				return nil, err
+			}
+		}
+
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err
-	}
-	if updatedRows == 0 {
-		return nil, ErrTaskNotFound
 	}
 	return &taskv1.UpdateTaskResponse{}, nil
 }
