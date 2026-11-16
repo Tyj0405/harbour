@@ -23,10 +23,6 @@ func (s *NotificationService) CreateNotification(
 		if err != nil {
 			return 0, err
 		}
-		userIDs := make([]int64, 0, len(recipients))
-		for _, recipient := range recipients {
-			userIDs = append(userIDs, recipient.userID)
-		}
 
 		notificationID, err := queries.CreateNotification(ctx, &models.CreateNotificationParams{
 			Title:     request.GetTitle(),
