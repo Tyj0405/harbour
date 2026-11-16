@@ -5,7 +5,8 @@ CREATE TABLE shipping_labels
     company_id          bigint      NOT NULL REFERENCES companies (id),
     shipping_company_id bigint      NOT NULL REFERENCES companies (id),
     remarks             text,
-    created_at          timestamptz NOT NULL
+    created_at          timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at          timestamptz
 );
 
 CREATE TABLE shipping_routes

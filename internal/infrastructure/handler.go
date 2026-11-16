@@ -13,6 +13,8 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
+	"github.com/anchoranger/harbour/internal/notification"
+
 	"github.com/anchoranger/harbour/internal/infrastructure/email"
 
 	"github.com/anchoranger/harbour/gen/harbour/file/v1/filev1connect"
@@ -74,6 +76,8 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 
 	filestore := file.GetLocalFileStore(global.Filestore.Filepath)
 
+	notificationDispatcher := notification.NewNotificationDispatch()
+
 	emailClient := email.NewClient(global.Smtp.Host, global.Smtp.Port, global.Smtp.Username, global.Smtp.Password, email.Address{Name: global.Smtp.FromName, Email: global.Smtp.FromMail}, global.Smtp.GetHeadersMap())
 
 	redisRateLimiter := redis_rate.NewLimiter(redis)
@@ -87,8 +91,8 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 		grpcreflect.Register(server)
 	}
 	grpchealth.Register(server, checker)
-	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager, emailClient))
-	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger))
+	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger, notificationDispatcher))
+	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager, emailClient, redisRateLimiter))
 	tenantv1connect.RegisterTenantServiceHandler(server, tenanthandler.NewHandler(pool, logger))
 	filev1connect.RegisterFileServiceHandler(server, filehandler.NewHandler(pool, logger, filestore))
 	cargov1connect.RegisterCargoServiceHandler(server, cargohandler.NewHandler(pool, logger))
@@ -99,7 +103,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	notificationv1connect.RegisterAdminNotificationServiceHandler(server, notificationhandler.NewAdminHandler(pool, logger))
 	listv1connect.RegisterShippingListServiceHandler(server, &listv1connect.UnimplementedShippingListServiceHandler{})
 	movementv1connect.RegisterShippingMovementServiceHandler(server, &movementv1connect.UnimplementedShippingMovementServiceHandler{})
-	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger))
+	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger, notificationDispatcher))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)

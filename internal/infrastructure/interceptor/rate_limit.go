@@ -12,24 +12,30 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 
+func getIP(ctx context.Context) (string, bool) {
+	info, ok := connect.CallInfoForServerContext(ctx)
+	if !ok {
+		return "", false
+	}
+
+	if ip := info.RequestHeader().Get("X-Forwarded-For"); ip != "" {
+		return ip, true
+	}
+	if ip := info.RequestHeader().Get("X-Real-IP"); ip != "" {
+		return ip, true
+	}
+	if peerCtx, ok := peer.FromContext(ctx); ok {
+		return peerCtx.Addr.String(), true
+	}
+
+	return "", false
+}
+
 func NewRateLimitInterceptor(rateLimiter *redis_rate.Limiter) connect.ServerInterceptor {
 	return func(next connect.ServerFunc) connect.ServerFunc {
 		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
-			info, ok := connect.CallInfoForServerContext(ctx)
+			ip, ok := getIP(ctx)
 			if !ok {
-				return next(ctx, spec, stream)
-			}
-
-			ip := info.RequestHeader().Get("X-Forwarded-For")
-			if ip == "" {
-				ip = info.RequestHeader().Get("X-Real-IP")
-			}
-			if ip == "" {
-				if peerIp, ok := peer.FromContext(ctx); ok {
-					ip = peerIp.Addr.String()
-				}
-			}
-			if ip == "" {
 				return next(ctx, spec, stream)
 			}
 

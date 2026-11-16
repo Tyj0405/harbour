@@ -15,7 +15,7 @@ func (s *TaskHandler) UpdateTask(ctx context.Context, request *taskv1.UpdateTask
 		return nil, common.ErrUnauthenticated
 	}
 
-	response, err := s.service.UpdateTask(ctx, userContext.TenantId, request)
+	response, err := s.service.UpdateTask(ctx, userContext.TenantId, userContext.UserId, request)
 	if err != nil {
 		return nil, taskServiceError(err)
 	}

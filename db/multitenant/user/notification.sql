@@ -4,7 +4,8 @@ CREATE TABLE notifications
     title      text        NOT NULL,
     content    text        NOT NULL,
     created_by bigint      NOT NULL REFERENCES users (id),
-    created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at timestamptz
 );
 
 CREATE TABLE notification_dispatches
@@ -12,7 +13,7 @@ CREATE TABLE notification_dispatches
     notification_id bigint      NOT NULL REFERENCES notifications (id),
     user_id         bigint      NOT NULL REFERENCES users (id),
     is_important    boolean     NOT NULL DEFAULT FALSE,
-    sent_at         timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    sent_at         timestamptz NOT NULL DEFAULT current_timestamp,
     read_at         timestamptz,
     PRIMARY KEY (notification_id, user_id)
 );
@@ -116,10 +117,32 @@ FROM notification_dispatches d
 WHERE d.notification_id = $1
 ORDER BY d.sent_at DESC, d.user_id;
 
--- name: CountExistingUsers :one
-SELECT COUNT(*)::bigint
-FROM users
-WHERE id = ANY (sqlc.arg(user_ids)::bigint[]);
+-- Roles shown in the administrator's responsibility-based recipient selector.
+-- name: ListNotificationRecipientRoles :many
+SELECT r.id,
+       r.name,
+       COUNT(ur.user_id)::bigint AS user_count
+FROM roles r
+         LEFT JOIN user_roles ur ON ur.role_id = r.id
+GROUP BY r.id
+ORDER BY r.name, r.id;
+
+-- Resolves direct users, role members and an optional tenant-wide broadcast in
+-- one query. The service maps each matched role back to its importance flag.
+-- name: ResolveNotificationRecipients :many
+SELECT u.id AS user_id,
+       COALESCE(
+           array_agg(DISTINCT ur.role_id)
+               FILTER (WHERE ur.role_id = ANY (sqlc.arg(role_ids)::bigint[])),
+           ARRAY[]::bigint[]
+       )::bigint[] AS role_ids
+FROM users u
+         LEFT JOIN user_roles ur ON ur.user_id = u.id
+WHERE sqlc.arg(all_users)::boolean
+   OR u.id = ANY (sqlc.arg(user_ids)::bigint[])
+   OR ur.role_id = ANY (sqlc.arg(role_ids)::bigint[])
+GROUP BY u.id
+ORDER BY u.id;
 
 -- name: CountExistingNotificationRecipients :one
 SELECT COUNT(*)::bigint
@@ -134,4 +157,5 @@ RETURNING id;
 
 -- name: CreateNotificationDispatch :exec
 INSERT INTO notification_dispatches (notification_id, user_id, is_important)
-VALUES (sqlc.arg(notification_id), sqlc.arg(user_id), sqlc.arg(is_important));
+VALUES (sqlc.arg(notification_id), sqlc.arg(user_id), sqlc.arg(is_important))
+ON CONFLICT (notification_id, user_id) DO NOTHING;
