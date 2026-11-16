@@ -9,7 +9,9 @@ CREATE TABLE vessels
     mmsi             char(9), -- https://en.wikipedia.org/wiki/Maritime_Mobile_Service_Identity
     callsign         text,    -- https://en.wikipedia.org/wiki/Maritime_call_sign
     dwt              integer     NOT NULL,
-    owner_company_id bigint REFERENCES companies (id)
+    owner_company_id bigint REFERENCES companies (id),
+    created_at       timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at       timestamptz
 );
 
 CREATE TYPE navigation_status AS ENUM ('underway', 'docking', 'anchored', 'moored');
