@@ -78,16 +78,17 @@ func (s *IncidentService) UpdateIncident(ctx context.Context, tenantID, userID i
 			return updatedRows, err
 		}
 
-		if err := s.notificationDispatch.Create(
-			ctx,
-			queries,
-			userID,
-			fmt.Sprintf("Incident INC-%d updated", request.GetId()),
-			"An incident you reported has been updated.",
-			current.CreatedBy,
-		); err != nil {
-			return 0, err
-		}
+		// TODO: fetch incident creator
+		//if err := s.notificationDispatch.Create(
+		//	ctx,
+		//	queries,
+		//	userID,
+		//	fmt.Sprintf("Incident INC-%d updated", request.GetId()),
+		//	"An incident you reported has been updated.",
+		//	current.CreatedBy,
+		//); err != nil {
+		//	return 0, err
+		//}
 		return updatedRows, nil
 	})
 	if err != nil {

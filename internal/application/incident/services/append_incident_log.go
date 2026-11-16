@@ -9,7 +9,6 @@ import (
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	incidentv1 "github.com/anchoranger/harbour/gen/harbour/incident/v1"
-	notificationservices "github.com/anchoranger/harbour/internal/application/notification/services"
 )
 
 func (s *IncidentService) AppendIncidentLog(ctx context.Context, tenantID, userID int64, request *incidentv1.AppendIncidentLogRequest) (*incidentv1.AppendIncidentLogResponse, error) {
@@ -50,7 +49,7 @@ func (s *IncidentService) AppendIncidentLog(ctx context.Context, tenantID, userI
 			}
 		}
 
-		if err := notificationservices.CreateAutomaticNotification(
+		if err := s.notificationDispatch.Create(
 			ctx,
 			queries,
 			userID,
