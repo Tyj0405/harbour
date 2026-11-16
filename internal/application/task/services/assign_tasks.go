@@ -8,7 +8,6 @@ import (
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	taskv1 "github.com/anchoranger/harbour/gen/harbour/task/v1"
-	notificationservices "github.com/anchoranger/harbour/internal/application/notification/services"
 )
 
 func (s *TaskService) AssignTasks(ctx context.Context, tenantID, userID int64, request *taskv1.AssignTasksRequest) (*taskv1.AssignTasksResponse, error) {
@@ -39,7 +38,7 @@ func (s *TaskService) AssignTasks(ctx context.Context, tenantID, userID int64, r
 			if err != nil {
 				return nil, fmt.Errorf("get assigned task: %w", err)
 			}
-			if err := notificationservices.CreateAutomaticNotification(
+			if err := s.notificationDispatch.Create(
 				ctx,
 				queries,
 				userID,

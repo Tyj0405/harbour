@@ -9,7 +9,6 @@ import (
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	taskv1 "github.com/anchoranger/harbour/gen/harbour/task/v1"
-	notificationservices "github.com/anchoranger/harbour/internal/application/notification/services"
 )
 
 func (s *TaskService) CreateTask(ctx context.Context, tenantID, userID int64, request *taskv1.CreateTaskRequest) (*taskv1.CreateTaskResponse, error) {
@@ -62,7 +61,7 @@ func (s *TaskService) CreateTask(ctx context.Context, tenantID, userID int64, re
 			return 0, fmt.Errorf("create initial task log: %w", err)
 		}
 
-		if err := notificationservices.CreateAutomaticNotification(
+		if err := s.notificationDispatch.Create(
 			ctx,
 			queries,
 			userID,
