@@ -124,12 +124,12 @@ func (s *AuthService) GetTwoFactorMethods(ctx context.Context, tenantId, userID 
 		emailInfo []*typesv1.EmailTwoFactorInfo
 	)
 
-	if phoneNumber := authMethods.User.PhoneNumber; authMethods.SmsCode > 0 && phoneNumber != nil {
+	if phoneNumber := authMethods.PhoneNumber; authMethods.SmsCode > 0 && phoneNumber != nil {
 		smsInfo = append(smsInfo, &typesv1.SmsTwoFactorInfo{PhoneNumber: *phoneNumber})
 	}
 
-	if email := authMethods.User.Email; authMethods.SmsCode > 0 && email != nil {
-		emailInfo = append(emailInfo, &typesv1.EmailTwoFactorInfo{Email: *email})
+	if emailAddress := authMethods.Email; authMethods.SmsCode > 0 && emailAddress != nil {
+		emailInfo = append(emailInfo, &typesv1.EmailTwoFactorInfo{Email: *emailAddress})
 	}
 
 	return &authv1.GetTwoFactorResponse{
