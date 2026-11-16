@@ -9,10 +9,11 @@ import (
 	"connectrpc.com/grpchealth/v2"
 	"connectrpc.com/grpcreflect/v2"
 	"connectrpc.com/validate"
-	"github.com/anchoranger/harbour/internal/notification"
 	"github.com/go-redis/redis_rate/v10"
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
+	"github.com/anchoranger/harbour/internal/notification"
 
 	"github.com/anchoranger/harbour/internal/infrastructure/email"
 
@@ -101,7 +102,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	notificationv1connect.RegisterAdminNotificationServiceHandler(server, notificationhandler.NewAdminHandler(pool, logger))
 	listv1connect.RegisterShippingListServiceHandler(server, &listv1connect.UnimplementedShippingListServiceHandler{})
 	movementv1connect.RegisterShippingMovementServiceHandler(server, &movementv1connect.UnimplementedShippingMovementServiceHandler{})
-	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger))
+	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger, notificationDispatcher))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)
