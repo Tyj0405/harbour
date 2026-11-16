@@ -1,8 +1,9 @@
 package handlers
 
 import (
-	"github.com/anchoranger/harbour/internal/notification"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
+	"github.com/anchoranger/harbour/internal/notification"
 
 	"github.com/anchoranger/harbour/gen/harbour/task/v1/taskv1connect"
 	"github.com/anchoranger/harbour/internal/application/task/services"
