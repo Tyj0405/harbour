@@ -1,8 +1,10 @@
 CREATE TABLE containers
 (
-    id      bigserial PRIMARY KEY,
-    cin     char(11) NOT NULL, -- https://www.bic-code.org/identification-number/
-    size_id bigint   NOT NULL REFERENCES container_standardized_sizes (id)
+    id         bigserial PRIMARY KEY,
+    cin        char(11)    NOT NULL, -- https://www.bic-code.org/identification-number/
+    size_id    bigint      NOT NULL REFERENCES container_standardized_sizes (id),
+    created_at timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at timestamptz
 );
 
 CREATE TABLE container_standardized_sizes

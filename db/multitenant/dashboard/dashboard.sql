@@ -1,18 +1,19 @@
 CREATE TABLE dashboard
 (
     id         bigserial PRIMARY KEY,
-    name       text   NOT NULL,
-    port_id    bigint NOT NULL REFERENCES ports (id),
-    created_by bigint NOT NULL REFERENCES users (id)
+    name       text        NOT NULL,
+    port_id    bigint      NOT NULL REFERENCES ports (id),
+    created_by bigint      NOT NULL REFERENCES users (id),
+    created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
 
 CREATE TABLE dashboard_layouts
 (
-    id             bigserial PRIMARY KEY,
-    dashboard_id   bigint      NOT NULL REFERENCES dashboard (id),
-    component      varchar(50) NOT NULL,
-    title          text        NOT NULL,
-    data           json        NOT NULL
+    id           bigserial PRIMARY KEY,
+    dashboard_id bigint      NOT NULL REFERENCES dashboard (id),
+    component    varchar(50) NOT NULL,
+    title        text        NOT NULL,
+    data         json        NOT NULL
 );
 
 CREATE TABLE port_default_dashboard_preferences

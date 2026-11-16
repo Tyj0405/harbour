@@ -4,7 +4,8 @@ CREATE TABLE notifications
     title      text        NOT NULL,
     content    text        NOT NULL,
     created_by bigint      NOT NULL REFERENCES users (id),
-    created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at timestamptz
 );
 
 CREATE TABLE notification_dispatches
@@ -12,7 +13,7 @@ CREATE TABLE notification_dispatches
     notification_id bigint      NOT NULL REFERENCES notifications (id),
     user_id         bigint      NOT NULL REFERENCES users (id),
     is_important    boolean     NOT NULL DEFAULT FALSE,
-    sent_at         timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    sent_at         timestamptz NOT NULL DEFAULT current_timestamp,
     read_at         timestamptz,
     PRIMARY KEY (notification_id, user_id)
 );
