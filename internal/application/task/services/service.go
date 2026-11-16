@@ -1,8 +1,8 @@
 package services
 
 import (
-	notificationservices "github.com/anchoranger/harbour/internal/application/notification/services"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
+	notificationservices "github.com/anchoranger/harbour/internal/notification"
 )
 
 type TaskService struct {

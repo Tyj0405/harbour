@@ -1,15 +1,15 @@
 package services
 
 import (
-	notificationservices "github.com/anchoranger/harbour/internal/application/notification/services"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
+	"github.com/anchoranger/harbour/internal/notification"
 )
 
 type IncidentService struct {
 	pool                 *database.Pool
-	notificationDispatch *notificationservices.NotificationDispatch
+	notificationDispatch *notification.NotificationDispatch
 }
 
-func NewService(pool *database.Pool, notificationDispatch *notificationservices.NotificationDispatch) *IncidentService {
+func NewService(pool *database.Pool, notificationDispatch *notification.NotificationDispatch) *IncidentService {
 	return &IncidentService{pool: pool, notificationDispatch: notificationDispatch}
 }

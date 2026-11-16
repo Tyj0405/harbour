@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/grpchealth/v2"
 	"connectrpc.com/grpcreflect/v2"
 	"connectrpc.com/validate"
+	"github.com/anchoranger/harbour/internal/notification"
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
@@ -72,6 +73,8 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 
 	filestore := file.GetLocalFileStore(global.Filestore.Filepath)
 
+	notificationDispatcher := notification.NewNotificationDispatch()
+
 	_ = email.NewClient(global.Smtp.Host, global.Smtp.Port, global.Smtp.Username, global.Smtp.Password, email.Address{Name: global.Smtp.FromName, Email: global.Smtp.FromMail}, global.Smtp.GetHeadersMap())
 
 	server := connect.NewServer(
@@ -83,7 +86,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	}
 	grpchealth.Register(server, checker)
 	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager))
-	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger))
+	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger, notificationDispatcher))
 	tenantv1connect.RegisterTenantServiceHandler(server, tenanthandler.NewHandler(pool, logger))
 	filev1connect.RegisterFileServiceHandler(server, filehandler.NewHandler(pool, logger, filestore))
 	cargov1connect.RegisterCargoServiceHandler(server, &cargov1connect.UnimplementedCargoServiceHandler{})
