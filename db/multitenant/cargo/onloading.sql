@@ -3,7 +3,8 @@ CREATE TABLE onloading_labels
     shipping_label_id bigint      NOT NULL REFERENCES shipping_labels (id) PRIMARY KEY,
     vessel_id         bigint      NOT NULL REFERENCES vessels (id),
     remarks           text,
-    created_at        timestamptz NOT NULL
+    created_at        timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at        timestamptz
 );
 
 CREATE TABLE onloading_list_items

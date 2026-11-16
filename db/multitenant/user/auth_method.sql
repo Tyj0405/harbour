@@ -1,5 +1,7 @@
 -- name: GetUserTwoFactorAuthenticationMethods :one
-SELECT sqlc.embed(u),
+SELECT u.id,
+       u.email,
+       u.phone_number,
        COUNT(sc.id) AS sms_code,
        COUNT(ec.id) AS email_code,
        COUNT(ap.id) AS authenticator_app,
@@ -10,26 +12,29 @@ FROM users u
          LEFT JOIN authenticator_apps ap ON u.id = ap.user_id
          LEFT JOIN backup_codes bc ON u.id = bc.user_id
 WHERE u.id = $1
-GROUP BY u.id, username, email, phone_number, hashed_password, two_factor_required, created_at;
+GROUP BY 1, 2, 3;
 
 CREATE TABLE sms_codes
 (
-    id      bigserial PRIMARY KEY,
-    user_id bigint NOT NULL UNIQUE REFERENCES users (id)
+    id         bigserial PRIMARY KEY,
+    user_id    bigint      NOT NULL UNIQUE REFERENCES users (id),
+    created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
 
 CREATE TABLE email_codes
 (
-    id      bigserial PRIMARY KEY,
-    user_id bigint NOT NULL UNIQUE REFERENCES users (id)
+    id         bigserial PRIMARY KEY,
+    user_id    bigint      NOT NULL UNIQUE REFERENCES users (id),
+    created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
 
 CREATE TABLE authenticator_apps
 (
-    id      bigserial PRIMARY KEY,
-    user_id bigint NOT NULL UNIQUE REFERENCES users (id),
-    name    text   NOT NULL,
-    secret  text   NOT NULL
+    id         bigserial PRIMARY KEY,
+    user_id    bigint      NOT NULL UNIQUE REFERENCES users (id),
+    name       text        NOT NULL,
+    secret     text        NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
 
 -- name: GetUserAuthenticatorApp :one
@@ -57,11 +62,12 @@ WHERE user_id = $1
 
 CREATE TABLE temporary_one_time_codes
 (
-    id        bigserial PRIMARY KEY,
-    user_id   bigint      NOT NULL REFERENCES users (id),
-    code      text        NOT NULL,
-    expire_at timestamptz NOT NULL,
-    used      boolean DEFAULT FALSE
+    id           bigserial PRIMARY KEY,
+    user_id      bigint      NOT NULL REFERENCES users (id),
+    code         text        NOT NULL,
+    generated_at timestamptz NOT NULL DEFAULT current_timestamp,
+    expire_at    timestamptz NOT NULL,
+    used         boolean              DEFAULT FALSE
 );
 
 -- name: CreateOneTimeCode :one

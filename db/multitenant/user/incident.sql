@@ -9,7 +9,8 @@ CREATE TABLE incidents
     terminal_id bigint REFERENCES terminals (id),
     port_id     bigint      NOT NULL REFERENCES ports (id),
     created_by  bigint      NOT NULL REFERENCES users (id),
-    created_at  timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at  timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at  timestamptz
 );
 
 CREATE TABLE incident_logs
@@ -20,7 +21,7 @@ CREATE TABLE incident_logs
     description text            NOT NULL,
     remarks     text,
     created_by  bigint          NOT NULL REFERENCES users (id),
-    created_at  timestamptz     NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at  timestamptz     NOT NULL DEFAULT current_timestamp
 );
 
 CREATE TABLE incident_log_images

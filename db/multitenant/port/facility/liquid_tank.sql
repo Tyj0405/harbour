@@ -4,5 +4,7 @@ CREATE TABLE liquid_tanks
     name             text    NOT NULL,
     area             box2d   NOT NULL,
     maximum_volume_l integer NOT NULL,
-    wharf_id         bigint  NOT NULL REFERENCES wharfs (id)
+    wharf_id         bigint  NOT NULL REFERENCES wharfs (id),
+    created_at       timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at       timestamptz
 );

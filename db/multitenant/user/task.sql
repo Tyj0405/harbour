@@ -10,7 +10,8 @@ CREATE TABLE tasks
     start_at    timestamptz,
     end_at      timestamptz NOT NULL,
     created_by  bigint      NOT NULL REFERENCES users (id),
-    created_at  timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at  timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at  timestamptz
 );
 
 CREATE TABLE task_logs
@@ -21,7 +22,7 @@ CREATE TABLE task_logs
     description text        NOT NULL,
     remarks     text,
     created_by  bigint      NOT NULL REFERENCES users (id),
-    created_at  timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at  timestamptz NOT NULL DEFAULT current_timestamp
 );
 
 -- Total records matching the task-list filters.

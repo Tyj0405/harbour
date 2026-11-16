@@ -4,7 +4,9 @@ CREATE TABLE companies
     name              text         NOT NULL,
     registration_code text         NOT NULL,
     email             varchar(254) NOT NULL,
-    phone_number      text         NOT NULL
+    phone_number      text         NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT current_timestamp,
+    deleted_at timestamptz
 );
 
 CREATE TABLE company_addresses

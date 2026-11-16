@@ -66,7 +66,18 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 		return nil, ErrAuthenticationFailed
 	}
 
-	if user.TwoFactorRequired {
+	twoFactor, err := s.pool.WithTenantSchema(ctx, tenant.ID, func(ctx context.Context, tx pgx.Tx) (*models.GetUserTwoFactorAuthenticationMethodsRow, error) {
+		queries := models.New(tx)
+		return queries.GetUserTwoFactorAuthenticationMethods(ctx, user.ID)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrAuthenticationFailed
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	if twoFactor.SmsCode+twoFactor.EmailCode+twoFactor.AuthenticatorApp > 0 {
 		return &auth.UserClaims{
 			TenantId:            tenant.ID,
 			UserId:              user.ID,
