@@ -8,6 +8,12 @@ import (
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
 
+var (
+	cargoRegisteredState = "registered"
+	cargoOnloadingState  = "onloading"
+	cargoUnloadingState  = "unloading"
+)
+
 func cargoFromValues(
 	id int64,
 	name string,
@@ -82,11 +88,11 @@ func cargoMovementStageFromDatabase(value string) (typesv1.CargoMovementStage, e
 func cargoMovementStageToDatabase(value typesv1.CargoMovementStage) (string, error) {
 	switch value {
 	case typesv1.CargoMovementStage_CARGO_MOVEMENT_STAGE_REGISTERED:
-		return "registered", nil
+		return cargoRegisteredState, nil
 	case typesv1.CargoMovementStage_CARGO_MOVEMENT_STAGE_ONLOADING:
-		return "onloading", nil
+		return cargoOnloadingState, nil
 	case typesv1.CargoMovementStage_CARGO_MOVEMENT_STAGE_UNLOADING:
-		return "unloading", nil
+		return cargoUnloadingState, nil
 	default:
 		return "", ErrInvalidMovementStage
 	}
@@ -94,9 +100,9 @@ func cargoMovementStageToDatabase(value typesv1.CargoMovementStage) (string, err
 
 func shippingMovementTypeFromDatabase(value string) (typesv1.ShippingMovementType, error) {
 	switch value {
-	case "onloading":
+	case cargoOnloadingState:
 		return typesv1.ShippingMovementType_SHIPPING_MOVEMENT_TYPE_ONLOADING, nil
-	case "unloading":
+	case cargoUnloadingState:
 		return typesv1.ShippingMovementType_SHIPPING_MOVEMENT_TYPE_UNLOADING, nil
 	default:
 		return typesv1.ShippingMovementType_SHIPPING_MOVEMENT_TYPE_UNSPECIFIED,
