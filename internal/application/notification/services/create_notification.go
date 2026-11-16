@@ -19,20 +19,13 @@ func (s *NotificationService) CreateNotification(
 	createdID, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (int64, error) {
 		queries := models.New(tx)
 
-		recipients, err := resolveRecipients(ctx, queries, request.GetRecipients())
+		recipients, err := resolveRecipients(ctx, queries, request.GetRecipients(), request.GetAllUsers())
 		if err != nil {
 			return 0, err
 		}
 		userIDs := make([]int64, 0, len(recipients))
 		for _, recipient := range recipients {
 			userIDs = append(userIDs, recipient.userID)
-		}
-		existingUsers, err := queries.CountExistingUsers(ctx, userIDs)
-		if err != nil {
-			return 0, fmt.Errorf("check notification recipients: %w", err)
-		}
-		if existingUsers != int64(len(recipients)) {
-			return 0, ErrRecipientNotFound
 		}
 
 		notificationID, err := queries.CreateNotification(ctx, &models.CreateNotificationParams{
