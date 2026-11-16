@@ -25,6 +25,11 @@ CREATE TABLE task_logs
     created_at  timestamptz NOT NULL DEFAULT current_timestamp
 );
 
+-- name: GetTaskById :one
+SELECT *
+FROM tasks
+WHERE id = $1;
+
 -- Total records matching the task-list filters.
 -- name: CountTasks :one
 SELECT COUNT(*)::bigint

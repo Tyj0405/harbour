@@ -32,6 +32,11 @@ CREATE TABLE incident_log_images
     PRIMARY KEY (incident_log_id, file_id)
 );
 
+-- name: GetIncidentById :one
+SELECT *
+FROM incidents
+WHERE id = $1;
+
 -- Total records for offset pagination. The latest status is derived from the newest log.
 -- name: CountIncidents :one
 SELECT COUNT(*)::bigint

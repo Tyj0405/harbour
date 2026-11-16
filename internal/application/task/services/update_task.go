@@ -71,17 +71,27 @@ func (s *TaskService) UpdateTask(ctx context.Context, tenantID, userID int64, re
 			return nil, fmt.Errorf("update task: %w", err)
 		}
 
+		task, err := queries.GetTaskById(ctx, request.GetTaskId())
+		if err != nil {
+			return nil, err
+		}
+
 		if info.AssignedUserId != nil {
-			if err := s.notificationDispatch.Create(
+			_ = s.notificationDispatch.Create(
 				ctx,
 				queries,
 				userID,
 				fmt.Sprintf("Task assigned: TSK-%d", request.TaskId),
 				fmt.Sprintf("Task TSK-%d details have been reassigned to you.", request.TaskId),
-				info.GetAssignedUserId(),
-			); err != nil {
-				return nil, err
-			}
+				info.GetAssignedUserId())
+		} else {
+			_ = s.notificationDispatch.Create(
+				ctx,
+				queries,
+				userID,
+				fmt.Sprintf("Task updated: TSK-%d", request.TaskId),
+				fmt.Sprintf("Task TSK-%d details have been updated.", request.TaskId),
+				task.CreatedBy)
 		}
 
 		return nil, nil
