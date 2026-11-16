@@ -27,29 +27,29 @@ func (s *TaskService) UpdateTask(ctx context.Context, tenantID, userID int64, re
 		endAt = info.GetEndAt().AsTime()
 	}
 
-	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (int64, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		queries := models.New(tx)
 
 		if info.AssignedUserId != nil {
 			exists, err := queries.TaskAssigneeExists(ctx, info.GetAssignedUserId())
 			if err != nil {
-				return 0, fmt.Errorf("check assigned user: %w", err)
+				return nil, fmt.Errorf("check assigned user: %w", err)
 			}
 			if !exists {
-				return 0, ErrAssignedUserNotFound
+				return nil, ErrAssignedUserNotFound
 			}
 		}
 		if info.PortId != nil {
 			exists, err := queries.TaskPortExists(ctx, info.GetPortId())
 			if err != nil {
-				return 0, fmt.Errorf("check task port: %w", err)
+				return nil, fmt.Errorf("check task port: %w", err)
 			}
 			if !exists {
-				return 0, ErrPortNotFound
+				return nil, ErrPortNotFound
 			}
 		}
 
-		updatedTask, err := queries.UpdateTask(ctx, &models.UpdateTaskParams{
+		_, err := queries.UpdateTask(ctx, &models.UpdateTaskParams{
 			UpdateAssignedUser: info.AssignedUserId != nil,
 			AssignedUserID:     info.GetAssignedUserId(),
 			UpdatePort:         info.PortId != nil,
@@ -65,22 +65,26 @@ func (s *TaskService) UpdateTask(ctx context.Context, tenantID, userID int64, re
 			TaskID:             request.GetTaskId(),
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
-			return 0, ErrTaskNotFound
+			return nil, ErrTaskNotFound
 		}
 		if err != nil {
-			return 0, fmt.Errorf("update task: %w", err)
+			return nil, fmt.Errorf("update task: %w", err)
 		}
-		if err := s.notificationDispatch.Create(
-			ctx,
-			queries,
-			userID,
-			"Task updated: "+updatedTask.Name,
-			fmt.Sprintf("Task TSK-%d details have been updated.", updatedTask.ID),
-			updatedTask.AssignedUserID,
-		); err != nil {
-			return 0, err
+
+		if info.AssignedUserId != nil {
+			if err := s.notificationDispatch.Create(
+				ctx,
+				queries,
+				userID,
+				fmt.Sprintf("Task assigned: TSK-%d", request.TaskId),
+				fmt.Sprintf("Task TSK-%d details have been reassigned to you.", request.TaskId),
+				info.GetAssignedUserId(),
+			); err != nil {
+				return nil, err
+			}
 		}
-		return updatedTask.ID, nil
+
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err
