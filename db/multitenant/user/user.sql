@@ -31,10 +31,11 @@ SELECT *
 FROM users
 WHERE deleted_at IS NULL AND phone_number = $1;
 
--- name: BumpJwtVersion :exec
+-- name: BumpJwtVersion :one
 UPDATE users
 SET jwt_version = MOD(jwt_version + 1, 100)
-WHERE deleted_at IS NULL AND id = $1;
+WHERE deleted_at IS NULL AND id = $1
+RETURNING jwt_version;
 
 -- name: InsertUser :one
 INSERT INTO users (username, email, display_name, phone_number, hashed_password)
