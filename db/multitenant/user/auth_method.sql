@@ -52,6 +52,10 @@ SELECT *
 FROM authenticator_apps
 WHERE user_id = $1;
 
+-- name: InsertAuthenticationApp :exec
+INSERT INTO authenticator_apps (user_id, name, secret)
+VALUES ($1, $2, $3);
+
 -- name: RemoveUserAuthenticatorApp :exec
 DELETE
 FROM authenticator_apps
