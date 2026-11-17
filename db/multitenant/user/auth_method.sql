@@ -21,6 +21,11 @@ CREATE TABLE sms_codes
     created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
 
+-- name: GetUserSmsCode :one
+SELECT *
+FROM sms_codes
+WHERE user_id = $1;
+
 -- name: RemoveUserSmsCode :exec
 DELETE
 FROM sms_codes
@@ -32,6 +37,11 @@ CREATE TABLE email_codes
     user_id    bigint      NOT NULL UNIQUE REFERENCES users (id),
     created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
+
+-- name: GetUserEmailCode :one
+SELECT *
+FROM email_codes
+WHERE user_id = $1;
 
 -- name: RemoveUserEmailCode :exec
 DELETE
