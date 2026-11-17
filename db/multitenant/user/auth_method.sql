@@ -65,9 +65,14 @@ CREATE TABLE backup_codes
     UNIQUE (user_id, code)
 );
 
--- name: InsertBackupCode :exec
+-- name: InsertUserBackupCode :exec
 INSERT INTO backup_codes (user_id, code)
 VALUES ($1, $2);
+
+-- name: DeleteUserBackupCodes :exec
+DELETE
+FROM backup_codes
+WHERE user_id = $1;
 
 -- name: UseBackupCode :execrows
 DELETE
