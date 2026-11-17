@@ -22,23 +22,46 @@ func (handler *AccountHandler) UpdateAccount(ctx context.Context, request *accou
 	}
 
 	updatePaths := request.UpdateMask.Paths
-	isSensitiveEdit := slices.Contains(updatePaths, "email") || slices.Contains(updatePaths, "phone_number")
+	updateUsername := slices.Contains(updatePaths, "username")
+	updateEmail := slices.Contains(updatePaths, "email")
+	updateDisplayName := slices.Contains(updatePaths, "display_name")
+	updatePhoneNumber := slices.Contains(updatePaths, "phone_number")
+
+	isSensitiveEdit := updateEmail || updatePhoneNumber
 	if isSensitiveEdit && !userContext.IsAuthenticated(auth.AuthenticationStateFull) {
 		return nil, common.ErrNeedFullAuthentication
 	}
 
 	info := request.GetInfo()
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
-		return nil, models.New(tx).UpdateUser(ctx, &models.UpdateUserParams{
+		queries := models.New(tx)
+
+		if err := queries.UpdateUser(ctx, &models.UpdateUserParams{
 			ID:                  userContext.UserId,
-			Username:            If(slices.Contains(updatePaths, "username"), &info.Username, nil),
-			Email:               If(slices.Contains(updatePaths, "email"), &info.Email, nil),
-			DisplayNameDoUpdate: slices.Contains(updatePaths, "display_name"),
+			Username:            If(updateUsername, &info.Username, nil),
+			Email:               If(updateEmail, &info.Email, nil),
+			DisplayNameDoUpdate: updateDisplayName,
 			DisplayName:         info.DisplayName,
-			PhoneNumberDoUpdate: slices.Contains(updatePaths, "phone_number"),
+			PhoneNumberDoUpdate: updatePhoneNumber,
 			PhoneNumber:         info.PhoneNumber,
 			HashedPassword:      nil,
-		})
+		}); err != nil {
+			return nil, err
+		}
+
+		if updateEmail {
+			if err := queries.RemoveUserEmailCode(ctx, userContext.UserId); err != nil {
+				return nil, err
+			}
+		}
+
+		if updatePhoneNumber {
+			if err := queries.RemoveUserSmsCode(ctx, userContext.UserId); err != nil {
+				return nil, err
+			}
+		}
+
+		return nil, nil
 	})
 	if err != nil {
 		handler.logger.DebugContext(ctx, fmt.Sprintf("failed to update user info: %v", err))
