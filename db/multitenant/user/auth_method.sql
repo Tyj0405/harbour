@@ -21,12 +21,36 @@ CREATE TABLE sms_codes
     created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
 
+-- name: GetUserSmsCode :one
+SELECT *
+FROM sms_codes
+WHERE user_id = $1;
+
+-- name: RemoveUserSmsCode :exec
+DELETE
+FROM sms_codes
+WHERE user_id = $1;
+
 CREATE TABLE email_codes
 (
     id         bigserial PRIMARY KEY,
     user_id    bigint      NOT NULL UNIQUE REFERENCES users (id),
     created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
+
+-- name: GetUserEmailCode :one
+SELECT *
+FROM email_codes
+WHERE user_id = $1;
+
+-- name: InsertEmailCode :exec
+INSERT INTO email_codes (user_id)
+VALUES ($1);
+
+-- name: RemoveUserEmailCode :exec
+DELETE
+FROM email_codes
+WHERE user_id = $1;
 
 CREATE TABLE authenticator_apps
 (
@@ -42,6 +66,15 @@ SELECT *
 FROM authenticator_apps
 WHERE user_id = $1;
 
+-- name: InsertAuthenticationApp :exec
+INSERT INTO authenticator_apps (user_id, name, secret)
+VALUES ($1, $2, $3);
+
+-- name: RemoveUserAuthenticatorApp :exec
+DELETE
+FROM authenticator_apps
+WHERE user_id = $1;
+
 CREATE TABLE backup_codes
 (
     id      bigserial PRIMARY KEY,
@@ -50,9 +83,19 @@ CREATE TABLE backup_codes
     UNIQUE (user_id, code)
 );
 
--- name: InsertBackupCode :exec
+-- name: GetUserBackupCodes :many
+SELECT *
+FROM backup_codes
+WHERE user_id = $1;
+
+-- name: InsertUserBackupCode :exec
 INSERT INTO backup_codes (user_id, code)
 VALUES ($1, $2);
+
+-- name: DeleteUserBackupCodes :exec
+DELETE
+FROM backup_codes
+WHERE user_id = $1;
 
 -- name: UseBackupCode :execrows
 DELETE

@@ -1,9 +1,11 @@
-{{- /*gotype: github.com/anchoranger/harbour/internal/application/auth/services.OneTimeCodeEmailContext*/ -}}
+{{- /*gotype: github.com/anchoranger/harbour/internal/models.OneTimeCodeEmailContext*/ -}}
 
 <p>Hello, {{ .Username }}!</p>
 
 <p>Your one-time code is <b>{{ .Code }}</b></p>
 
 <p>The code is only valid for {{ .ValidMinutes }} minutes.</p>
+
+<p>The code was requested for: {{ .Reason }}</p>
 
 <p>The staff will <b>never</b> ask you for this code. Never give it to anyone!</p>

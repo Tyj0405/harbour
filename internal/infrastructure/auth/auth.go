@@ -76,7 +76,7 @@ func (manager *AuthManager) VerifyWithDatabase(ctx context.Context) (*authmodel.
 		return nil, nil, err
 	}
 
-	user, err := manager.pool.WithTenantSchema(ctx, userClaims.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.UserRolePoliciesView, error) {
+	user, err := manager.pool.WithTenantSchema(ctx, userClaims.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.ActiveUserRolePoliciesView, error) {
 		queries := models.New(tx)
 		return queries.GetUserRoleAndPolicies(ctx, userClaims.UserId)
 	})

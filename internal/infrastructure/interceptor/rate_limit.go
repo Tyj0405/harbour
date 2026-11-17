@@ -8,38 +8,20 @@ import (
 	"connectrpc.com/connect/v2/connectproto"
 	"github.com/go-redis/redis_rate/v10"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
-	"google.golang.org/grpc/peer"
 	"google.golang.org/protobuf/types/known/durationpb"
+
+	"github.com/anchoranger/harbour/internal/ctx/ip"
 )
-
-func getIP(ctx context.Context) (string, bool) {
-	info, ok := connect.CallInfoForServerContext(ctx)
-	if !ok {
-		return "", false
-	}
-
-	if ip := info.RequestHeader().Get("X-Forwarded-For"); ip != "" {
-		return ip, true
-	}
-	if ip := info.RequestHeader().Get("X-Real-IP"); ip != "" {
-		return ip, true
-	}
-	if peerCtx, ok := peer.FromContext(ctx); ok {
-		return peerCtx.Addr.String(), true
-	}
-
-	return "", false
-}
 
 func NewRateLimitInterceptor(rateLimiter *redis_rate.Limiter) connect.ServerInterceptor {
 	return func(next connect.ServerFunc) connect.ServerFunc {
 		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
-			ip, ok := getIP(ctx)
+			ipAddress, ok := ip.FromContext(ctx)
 			if !ok {
 				return next(ctx, spec, stream)
 			}
 
-			res, err := rateLimiter.Allow(ctx, ip, redis_rate.PerSecond(10))
+			res, err := rateLimiter.Allow(ctx, ipAddress, redis_rate.PerSecond(10))
 			if err != nil {
 				return err
 			}
