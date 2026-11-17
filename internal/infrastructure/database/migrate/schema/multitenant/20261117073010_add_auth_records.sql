@@ -5,7 +5,8 @@ create table user_auth_records
         primary key,
     user_id    bigint      not null
         references users (id),
-    created_at timestamptz not null,
+    created_at timestamptz not null
+        default current_timestamp,
     ip_address VARCHAR(45) not null
 );
 
