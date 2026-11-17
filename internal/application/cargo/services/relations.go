@@ -90,18 +90,6 @@ func listCargoRelationsBatch(ctx context.Context, queries *models.Queries, cargo
 	return result, nil
 }
 
-func listCargoCompanies(ctx context.Context, queries *models.Queries, cargoID int64) ([]*typesv1.CompanyReference, error) {
-	rows, err := queries.ListCargoCompanies(ctx, cargoID)
-	if err != nil {
-		return nil, fmt.Errorf("list cargo companies: %w", err)
-	}
-	result := make([]*typesv1.CompanyReference, 0, len(rows))
-	for _, row := range rows {
-		result = append(result, &typesv1.CompanyReference{Id: row.ID, Name: row.Name})
-	}
-	return result, nil
-}
-
 func listCargoContainers(ctx context.Context, queries *models.Queries, cargoID int64) ([]*typesv1.CargoContainer, error) {
 	rows, err := queries.ListCargoContainers(ctx, cargoID)
 	if err != nil {
