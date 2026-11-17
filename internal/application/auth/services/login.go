@@ -103,7 +103,7 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 	}, nil
 }
 
-func (s *AuthService) LoginWithIdPassword(ctx context.Context, tenantId int64, userId int64, password string) (*auth.UserClaims, error) {
+func (s *AuthService) LoginWithIdPassword(ctx context.Context, tenantId, userId int64, password string) (*auth.UserClaims, error) {
 	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		return models.New(tx).GetUserById(ctx, userId)
 	})
