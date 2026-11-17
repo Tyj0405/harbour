@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -13,44 +12,8 @@ import (
 
 func (s *ShippingListService) UpdateShippingListInfo(ctx context.Context, tenantID int64, request *shippinglistv1.UpdateShippingListInfoRequest) (*shippinglistv1.UpdateShippingListInfoResponse, error) {
 	info := request.GetInfo()
-	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (struct{}, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		queries := models.New(tx)
-		current, err := queries.GetShippingList(ctx, request.GetId())
-		if errors.Is(err, pgx.ErrNoRows) {
-			return struct{}{}, ErrShippingListNotFound
-		}
-		if err != nil {
-			return struct{}{}, fmt.Errorf("get shipping list: %w", err)
-		}
-		portID := current.PortID
-		if info.PortId != nil {
-			portID = info.GetPortId()
-		}
-		companyID := current.CompanyID
-		if info.CompanyId != nil {
-			companyID = info.GetCompanyId()
-		}
-		shippingCompanyID := current.ShippingCompanyID
-		if info.ShippingCompanyId != nil {
-			shippingCompanyID = info.GetShippingCompanyId()
-		}
-		references, err := queries.ShippingListReferencesExist(ctx, &models.ShippingListReferencesExistParams{
-			PortID:            portID,
-			CompanyID:         companyID,
-			ShippingCompanyID: shippingCompanyID,
-		})
-		if err != nil {
-			return struct{}{}, fmt.Errorf("check shipping list references: %w", err)
-		}
-		if !references.PortExists {
-			return struct{}{}, ErrPortNotFound
-		}
-		if !references.CompanyExists {
-			return struct{}{}, ErrCompanyNotFound
-		}
-		if !references.ShippingCompanyExists {
-			return struct{}{}, ErrShippingCompanyNotFound
-		}
 		updatedRows, err := queries.UpdateShippingListInfo(ctx, &models.UpdateShippingListInfoParams{
 			UpdatePort:            info.PortId != nil,
 			PortID:                info.GetPortId(),
@@ -63,12 +26,12 @@ func (s *ShippingListService) UpdateShippingListInfo(ctx context.Context, tenant
 			ShippingLabelID:       request.GetId(),
 		})
 		if err != nil {
-			return struct{}{}, fmt.Errorf("update shipping list: %w", err)
+			return nil, fmt.Errorf("update shipping list: %w", shippingConstraintError(err))
 		}
 		if updatedRows == 0 {
-			return struct{}{}, ErrShippingListNotFound
+			return nil, ErrShippingListNotFound
 		}
-		return struct{}{}, nil
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err

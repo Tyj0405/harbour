@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -12,33 +11,15 @@ import (
 )
 
 func (s *ShippingListService) DeleteShippingList(ctx context.Context, tenantID int64, request *shippinglistv1.DeleteShippingListRequest) (*shippinglistv1.DeleteShippingListResponse, error) {
-	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (struct{}, error) {
-		queries := models.New(tx)
-		if _, err := queries.GetShippingList(ctx, request.GetId()); errors.Is(err, pgx.ErrNoRows) {
-			return struct{}{}, ErrShippingListNotFound
-		} else if err != nil {
-			return struct{}{}, fmt.Errorf("get shipping list: %w", err)
-		}
-		if err := s.movement.DeleteForShippingList(ctx, queries, request.GetId()); err != nil {
-			return struct{}{}, err
-		}
-		if err := queries.DeleteAllShippingListItemImages(ctx, request.GetId()); err != nil {
-			return struct{}{}, fmt.Errorf("delete shipping item images: %w", err)
-		}
-		if err := queries.DeleteShippingListItems(ctx, request.GetId()); err != nil {
-			return struct{}{}, fmt.Errorf("delete shipping items: %w", err)
-		}
-		if err := queries.DeleteShippingRoutes(ctx, request.GetId()); err != nil {
-			return struct{}{}, fmt.Errorf("delete shipping routes: %w", err)
-		}
-		deletedRows, err := queries.DeleteShippingList(ctx, request.GetId())
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
+		deletedRows, err := models.New(tx).DeleteShippingList(ctx, request.GetId())
 		if err != nil {
-			return struct{}{}, fmt.Errorf("delete shipping list: %w", err)
+			return nil, fmt.Errorf("delete shipping list: %w", err)
 		}
 		if deletedRows == 0 {
-			return struct{}{}, ErrShippingListNotFound
+			return nil, ErrShippingListNotFound
 		}
-		return struct{}{}, nil
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err

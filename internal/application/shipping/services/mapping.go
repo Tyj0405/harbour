@@ -109,9 +109,16 @@ func (s *ShippingListService) shippingListDetailsFromRow(ctx context.Context, qu
 	}
 	images := make(map[int64][]*typesv1.ImageEvidenceReference)
 	for _, image := range imageRows {
-		images[image.ShippingListItemID] = append(images[image.ShippingListItemID], common.FileReference(
-			image.FileID, image.Filename, image.Url, image.Mimetype, image.SizeKb, image.Remarks,
-		))
+		images[image.ShippingListItemID] = append(images[image.ShippingListItemID], &typesv1.ImageEvidenceReference{
+			File: &typesv1.FileReference{
+				Id:       image.FileID,
+				Filename: image.Filename,
+				Url:      image.Url,
+				Mimetype: image.Mimetype,
+				SizeKb:   image.SizeKb,
+			},
+			Remarks: image.Remarks,
+		})
 	}
 	items := make([]*typesv1.ShippingListItem, 0, len(itemRows))
 	for _, item := range itemRows {

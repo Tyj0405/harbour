@@ -13,23 +13,8 @@ import (
 
 func (s *ShippingListService) UpdateShippingListItem(ctx context.Context, tenantID int64, request *shippinglistv1.UpdateShippingListItemRequest) (*shippinglistv1.UpdateShippingListItemResponse, error) {
 	item := request.GetItem()
-	if _, err := common.AttachmentFileIDs(item.GetImages()); err != nil {
-		return nil, err
-	}
-	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (struct{}, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		queries := models.New(tx)
-		if item.CargoId != nil {
-			exists, err := queries.ShippingListCargosExist(ctx, []int64{item.GetCargoId()})
-			if err != nil {
-				return struct{}{}, fmt.Errorf("check shipping cargo: %w", err)
-			}
-			if !exists {
-				return struct{}{}, ErrCargoNotFound
-			}
-		}
-		if err := common.ValidateFiles(ctx, queries, item.GetImages()); err != nil {
-			return struct{}{}, err
-		}
 		updatedRows, err := queries.UpdateShippingListItem(ctx, &models.UpdateShippingListItemParams{
 			UpdateCargo:   item.CargoId != nil,
 			CargoID:       item.GetCargoId(),
@@ -38,10 +23,10 @@ func (s *ShippingListService) UpdateShippingListItem(ctx context.Context, tenant
 			ItemID:        request.GetId(),
 		})
 		if err != nil {
-			return struct{}{}, fmt.Errorf("update shipping item: %w", err)
+			return nil, fmt.Errorf("update shipping item: %w", shippingConstraintError(err))
 		}
 		if updatedRows == 0 {
-			return struct{}{}, ErrShippingItemNotFound
+			return nil, ErrShippingItemNotFound
 		}
 		images := common.ImageAttachmentBatch{}
 		images.Add(request.GetId(), item.GetImages())
@@ -52,10 +37,10 @@ func (s *ShippingListService) UpdateShippingListItem(ctx context.Context, tenant
 				Remarks:        images.Remarks,
 				RemarksPresent: images.RemarksPresent,
 			}); err != nil {
-				return struct{}{}, fmt.Errorf("attach files to shipping item: %w", err)
+				return nil, fmt.Errorf("attach files to shipping item: %w", shippingConstraintError(err))
 			}
 		}
-		return struct{}{}, nil
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err

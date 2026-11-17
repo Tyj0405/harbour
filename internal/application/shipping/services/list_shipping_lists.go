@@ -19,7 +19,7 @@ func (s *ShippingListService) ListShippingLists(ctx context.Context, tenantID in
 		totalPage  uint32
 		results    []*shippinglistv1.ShippingListSummary
 	)
-	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (struct{}, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		queries := models.New(tx)
 		filters := &models.CountShippingListsParams{
 			Ids:                request.GetId(),
@@ -31,7 +31,7 @@ func (s *ShippingListService) ListShippingLists(ctx context.Context, tenantID in
 		var err error
 		totalCount, err = queries.CountShippingLists(ctx, filters)
 		if err != nil {
-			return struct{}{}, fmt.Errorf("count shipping lists: %w", err)
+			return nil, fmt.Errorf("count shipping lists: %w", err)
 		}
 		if totalCount > 0 {
 			totalPage = uint32((uint64(totalCount) + uint64(pageSize) - 1) / uint64(pageSize))
@@ -47,7 +47,7 @@ func (s *ShippingListService) ListShippingLists(ctx context.Context, tenantID in
 			ResultOffset:       int64(uint64(currentPage-1) * uint64(pageSize)),
 		})
 		if err != nil {
-			return struct{}{}, fmt.Errorf("list shipping lists: %w", err)
+			return nil, fmt.Errorf("list shipping lists: %w", err)
 		}
 		shippingListIDs := make([]int64, 0, len(rows))
 		for _, row := range rows {
@@ -55,17 +55,17 @@ func (s *ShippingListService) ListShippingLists(ctx context.Context, tenantID in
 		}
 		relations, err := loadShippingListRelations(ctx, queries, shippingListIDs)
 		if err != nil {
-			return struct{}{}, err
+			return nil, err
 		}
 		results = make([]*shippinglistv1.ShippingListSummary, 0, len(rows))
 		for _, row := range rows {
 			summary, err := shippingListSummaryFromRow(row, relations)
 			if err != nil {
-				return struct{}{}, err
+				return nil, err
 			}
 			results = append(results, summary)
 		}
-		return struct{}{}, nil
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err

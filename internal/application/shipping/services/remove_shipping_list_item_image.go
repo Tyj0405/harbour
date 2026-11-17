@@ -11,18 +11,18 @@ import (
 )
 
 func (s *ShippingListService) RemoveShippingListItemImage(ctx context.Context, tenantID int64, request *shippinglistv1.RemoveShippingListItemImageRequest) (*shippinglistv1.RemoveShippingListItemImageResponse, error) {
-	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (struct{}, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		deletedRows, err := models.New(tx).DeleteShippingListItemImage(ctx, &models.DeleteShippingListItemImageParams{
 			ItemID: request.GetItemId(),
 			FileID: request.GetFileId(),
 		})
 		if err != nil {
-			return struct{}{}, fmt.Errorf("delete shipping item image: %w", err)
+			return nil, fmt.Errorf("delete shipping item image: %w", err)
 		}
 		if deletedRows == 0 {
-			return struct{}{}, ErrShippingItemImageNotFound
+			return nil, ErrShippingItemImageNotFound
 		}
-		return struct{}{}, nil
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err
