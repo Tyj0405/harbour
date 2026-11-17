@@ -12,6 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	models2 "github.com/anchoranger/harbour/internal/models"
+
 	"github.com/anchoranger/harbour/internal/infrastructure/email"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
@@ -56,12 +58,6 @@ func (s *AuthService) SendSmsCode(ctx context.Context, tenantId int64, phoneNumb
 	return err
 }
 
-type OneTimeCodeEmailContext struct {
-	Username     string
-	Code         string
-	ValidMinutes uint32
-}
-
 func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, emailAddress string) error {
 	_, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
@@ -91,7 +87,12 @@ func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, emailAd
 		}
 
 		var output bytes.Buffer
-		if err := tmpl.Execute(&output, OneTimeCodeEmailContext{user.Username, code, 15}); err != nil {
+		if err := tmpl.Execute(&output, models2.OneTimeCodeEmailContext{
+			Username:     user.Username,
+			Code:         code,
+			ValidMinutes: 15,
+			Reason:       "Account Login",
+		}); err != nil {
 			return nil, err
 		}
 
