@@ -9,8 +9,6 @@ import (
 	"connectrpc.com/grpchealth/v2"
 	"connectrpc.com/grpcreflect/v2"
 	"connectrpc.com/validate"
-	movementhandler "github.com/anchoranger/harbour/internal/application/movement/handlers"
-	shippinghandler "github.com/anchoranger/harbour/internal/application/shipping/handlers"
 	"github.com/go-redis/redis_rate/v10"
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
@@ -18,6 +16,9 @@ import (
 	accounthandler "github.com/anchoranger/harbour/internal/application/account"
 
 	"github.com/anchoranger/harbour/gen/harbour/account/v1/accountv1connect"
+
+	movementhandler "github.com/anchoranger/harbour/internal/application/movement/handlers"
+	shippinghandler "github.com/anchoranger/harbour/internal/application/shipping/handlers"
 
 	"github.com/anchoranger/harbour/internal/notification"
 
