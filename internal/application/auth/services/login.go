@@ -103,6 +103,30 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 	}, nil
 }
 
+func (s *AuthService) LoginWithIdPassword(ctx context.Context, tenantId int64, userId int64, password string) (*auth.UserClaims, error) {
+	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+		return models.New(tx).GetUserById(ctx, userId)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrAuthenticationFailed
+	}
+
+	match, err := argon2id.ComparePasswordAndHash(password, *user.HashedPassword)
+	if err != nil {
+		return nil, err
+	}
+	if !match {
+		return nil, ErrAuthenticationFailed
+	}
+
+	return &auth.UserClaims{
+		TenantId:            tenantId,
+		UserId:              user.ID,
+		JwtVersion:          user.JwtVersion,
+		AuthenticationState: auth.AuthenticationStateFull,
+	}, nil
+}
+
 func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int64, phoneNumber, code string) (*auth.UserClaims, error) {
 	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
