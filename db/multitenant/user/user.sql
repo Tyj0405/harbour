@@ -14,34 +14,34 @@ CREATE TABLE users
 -- name: GetUserById :one
 SELECT *
 FROM users
-WHERE id = $1;
+WHERE deleted_at IS NULL AND id = $1;
 
 -- name: GetUserByUsername :one
 SELECT *
 FROM users
-WHERE username = $1;
+WHERE deleted_at IS NULL AND username = $1;
 
 -- name: GetUserByEmail :one
 SELECT *
 FROM users
-WHERE email = $1;
+WHERE deleted_at IS NULL AND email = $1;
 
 -- name: GetUserByPhoneNumber :one
 SELECT *
 FROM users
-WHERE phone_number = $1;
+WHERE deleted_at IS NULL AND phone_number = $1;
 
 -- name: BumpJwtVersion :exec
 UPDATE users
 SET jwt_version = MOD(jwt_version + 1, 100)
-WHERE id = $1;
+WHERE deleted_at IS NULL AND id = $1;
 
 -- name: InsertUser :one
 INSERT INTO users (username, email, display_name, phone_number, hashed_password)
 VALUES ($1, $2, $3, $4, $5)
 RETURNING id;
 
-CREATE VIEW user_role_policies_view AS
+CREATE VIEW active_user_role_policies_view AS
 SELECT u.id,
        u.username,
        u.email,
@@ -64,9 +64,11 @@ FROM users u
                     FROM roles r
                              LEFT JOIN roles_policies rp ON rp.role_id = r.id
                     GROUP BY 1, 2) r ON r.id = ur.role_id
-GROUP BY 1, 2, 3, 4, 5, 6, 7, 8;
+WHERE deleted_at IS NULL
+GROUP BY 1, 2, 3, 4, 5, 6, 7;
 
 -- name: GetUserRoleAndPolicies :one
 SELECT *
 FROM user_role_policies_view
+FROM active_user_role_policies_view
 WHERE id = $1;
