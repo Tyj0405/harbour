@@ -43,6 +43,10 @@ SELECT *
 FROM email_codes
 WHERE user_id = $1;
 
+-- name: InsertEmailCode :exec
+INSERT INTO email_codes (user_id)
+VALUES ($1);
+
 -- name: RemoveUserEmailCode :exec
 DELETE
 FROM email_codes
