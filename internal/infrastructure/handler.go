@@ -13,6 +13,8 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
+	"github.com/anchoranger/harbour/gen/harbour/vessel/v1/vesselv1connect"
+
 	accounthandler "github.com/anchoranger/harbour/internal/application/account"
 
 	"github.com/anchoranger/harbour/gen/harbour/account/v1/accountv1connect"
@@ -23,6 +25,7 @@ import (
 
 	"github.com/anchoranger/harbour/gen/harbour/file/v1/filev1connect"
 	filehandler "github.com/anchoranger/harbour/internal/application/file"
+	vesselhandler "github.com/anchoranger/harbour/internal/application/vessel"
 	"github.com/anchoranger/harbour/internal/infrastructure/file"
 
 	"github.com/anchoranger/harbour/gen/harbour/incident/v1/incidentv1connect"
@@ -108,6 +111,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	notificationv1connect.RegisterUserNotificationServiceHandler(server, notificationhandler.NewUserHandler(pool, logger))
 	notificationv1connect.RegisterAdminNotificationServiceHandler(server, notificationhandler.NewAdminHandler(pool, logger))
 	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger, notificationDispatcher))
+	vesselv1connect.RegisterVesselServiceHandler(server, vesselhandler.NewHandler(pool, logger))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)

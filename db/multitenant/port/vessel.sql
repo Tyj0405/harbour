@@ -37,3 +37,74 @@ CREATE TABLE vessel_containers
     container_id bigint NOT NULL REFERENCES containers (id),
     PRIMARY KEY (vessel_id, container_id)
 );
+
+-- name: CountVessel :one
+SELECT COUNT(*)
+FROM vessels v;
+
+-- name: ListVessels :many
+SELECT sqlc.embed(v), sqlc.embed(vns),
+       a.name "anchorage_name",
+       ch.name "channel_name",
+       b.name "berth_name",
+       c.name "owner_company_name"
+FROM vessels v
+         JOIN vessel_navigation_status vns ON v.id = vns.vessel_id
+         LEFT JOIN anchorages a on vns.anchorage_id = a.id
+         LEFT JOIN channels ch on vns.channel_id = ch.id
+         LEFT JOIN berths b on vns.berth_id = b.id
+         LEFT JOIN companies c on v.owner_company_id = c.id
+OFFSET sqlc.arg('offset') LIMIT sqlc.arg('limit');
+
+-- name: GetVesselById :one
+SELECT sqlc.embed(v), sqlc.embed(vns),
+       a.name "anchorage_name",
+       ch.name "channel_name",
+       b.name "berth_name",
+       c.name "owner_company_name"
+FROM vessels v
+         JOIN vessel_navigation_status vns ON v.id = vns.vessel_id
+         LEFT JOIN anchorages a on vns.anchorage_id = a.id
+         LEFT JOIN channels ch on vns.channel_id = ch.id
+         LEFT JOIN berths b on vns.berth_id = b.id
+         LEFT JOIN companies c on v.owner_company_id = c.id
+WHERE v.id = $1;
+
+-- name: SoftDeleteVessel :exec
+UPDATE vessels
+SET deleted_at = current_timestamp
+WHERE id = $1;
+
+-- name: InsertVessel :one
+INSERT INTO vessels (name, type, imo, mmsi, callsign, dwt, owner_company_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id;
+
+-- name: InsertVesselNavigationStatus :exec
+INSERT INTO vessel_navigation_status (vessel_id, coordinate, status, anchorage_id, channel_id, berth_id)
+VALUES ($1, $2, $3, $4, $5, $6);
+
+-- name: UpdateVessel :exec
+UPDATE vessels
+SET name = coalesce(sqlc.narg('name'), name),
+    type = coalesce(sqlc.narg('type'), type),
+    imo = CASE WHEN @imo_do_update::boolean
+        THEN sqlc.narg('imo') ELSE imo END,
+    mmsi = CASE WHEN @mmsi_do_update::boolean
+        THEN sqlc.narg('mmsi') ELSE mmsi END,
+    callsign = CASE WHEN @callsign_do_update::boolean
+        THEN sqlc.narg('callsign') ELSE callsign END,
+    dwt = coalesce(sqlc.narg('dwt'), dwt),
+    owner_company_id = CASE WHEN @owner_company_do_update::boolean
+        THEN sqlc.narg('owner_company_id') ELSE owner_company_id END
+WHERE id = $1;
+
+-- name: UpdateVesselNavigationStatus :exec
+UPDATE vessel_navigation_status
+SET coordinate = CASE WHEN @coordinate_do_update::boolean
+        THEN sqlc.narg('coordinate') ELSE coordinate END,
+    status = coalesce(sqlc.narg('status'), status),
+    anchorage_id = @anchorage_id,
+    channel_id = @channel_id,
+    berth_id = @berth_id
+WHERE vessel_id = $1;

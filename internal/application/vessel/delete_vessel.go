@@ -1,0 +1,31 @@
+package vessel
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+
+	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	vesselv1 "github.com/anchoranger/harbour/gen/harbour/vessel/v1"
+	"github.com/anchoranger/harbour/internal/application/common"
+	"github.com/anchoranger/harbour/internal/auth"
+	"github.com/anchoranger/harbour/internal/ctx/user"
+)
+
+func (handler *VesselHandler) DeleteVessel(ctx context.Context, request *vesselv1.DeleteVesselRequest) (*vesselv1.DeleteVesselResponse, error) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+		return nil, common.ErrUnauthenticated
+	}
+
+	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
+		return nil, models.New(tx).SoftDeleteVessel(ctx, request.Id)
+	})
+	if err != nil {
+		handler.logger.DebugContext(ctx, fmt.Sprintf("failed to delete vessel %d: %v", request.Id, err))
+		return nil, common.ErrInternal
+	}
+
+	return &vesselv1.DeleteVesselResponse{}, nil
+}
