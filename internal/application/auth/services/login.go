@@ -6,8 +6,11 @@ import (
 	"time"
 
 	"github.com/alexedwards/argon2id"
+	"github.com/icza/gox/gox"
 	"github.com/jackc/pgx/v5"
 	"github.com/pquerna/otp/totp"
+
+	"github.com/anchoranger/harbour/internal/ctx/ip"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	rootmodels "github.com/anchoranger/harbour/gen/dbsqlc/root"
@@ -68,6 +71,12 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 
 	twoFactor, err := s.pool.WithTenantSchema(ctx, tenant.ID, func(ctx context.Context, tx pgx.Tx) (*models.GetUserTwoFactorAuthenticationMethodsRow, error) {
 		queries := models.New(tx)
+
+		_ = queries.CreateAuthRecord(ctx, &models.CreateAuthRecordParams{
+			UserID:    user.ID,
+			IpAddress: gox.First(ip.FromContext(ctx)),
+		})
+
 		return queries.GetUserTwoFactorAuthenticationMethods(ctx, user.ID)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

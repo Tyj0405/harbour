@@ -15,6 +15,10 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
+	accounthandler "github.com/anchoranger/harbour/internal/application/account"
+
+	"github.com/anchoranger/harbour/gen/harbour/account/v1/accountv1connect"
+
 	"github.com/anchoranger/harbour/internal/notification"
 
 	"github.com/anchoranger/harbour/internal/infrastructure/email"
@@ -95,6 +99,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	}
 	grpchealth.Register(server, checker)
 	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger, notificationDispatcher))
+	accountv1connect.RegisterAccountServiceHandler(server, accounthandler.NewHandler(pool, logger, emailClient, authManager))
 	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager, emailClient, redisRateLimiter))
 	tenantv1connect.RegisterTenantServiceHandler(server, tenanthandler.NewHandler(pool, logger))
 	filev1connect.RegisterFileServiceHandler(server, filehandler.NewHandler(pool, logger, filestore))
