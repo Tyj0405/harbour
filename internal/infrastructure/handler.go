@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/grpchealth/v2"
 	"connectrpc.com/grpcreflect/v2"
 	"connectrpc.com/validate"
+	movementhandler "github.com/anchoranger/harbour/internal/application/movement/handlers"
 	shippinghandler "github.com/anchoranger/harbour/internal/application/shipping/handlers"
 	"github.com/go-redis/redis_rate/v10"
 	"github.com/redis/go-redis/v9"
@@ -104,6 +105,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	notificationv1connect.RegisterUserNotificationServiceHandler(server, notificationhandler.NewUserHandler(pool, logger))
 	notificationv1connect.RegisterAdminNotificationServiceHandler(server, notificationhandler.NewAdminHandler(pool, logger))
 	listv1connect.RegisterShippingListServiceHandler(server, shippinghandler.NewListHandler(pool, logger))
+	movementv1connect.RegisterShippingMovementServiceHandler(server, movementhandler.NewMovementHandler(pool, logger))
 	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger, notificationDispatcher))
 
 	mux := http.NewServeMux()
