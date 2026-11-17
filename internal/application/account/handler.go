@@ -1,9 +1,10 @@
 package account
 
 import (
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 	"github.com/anchoranger/harbour/internal/infrastructure/email"
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
 )

@@ -6,12 +6,13 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/jackc/pgx/v5"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	accountv1 "github.com/anchoranger/harbour/gen/harbour/account/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/ctx/user"
-	"github.com/jackc/pgx/v5"
 )
 
 func (handler *AccountHandler) EnableEmailTwoFactor(ctx context.Context, request *accountv1.EnableEmailTwoFactorRequest) (*accountv1.EnableEmailTwoFactorResponse, error) {

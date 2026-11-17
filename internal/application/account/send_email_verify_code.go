@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	models2 "github.com/anchoranger/harbour/internal/models"
 	"github.com/jackc/pgx/v5"
+
+	models2 "github.com/anchoranger/harbour/internal/models"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	accountv1 "github.com/anchoranger/harbour/gen/harbour/account/v1"

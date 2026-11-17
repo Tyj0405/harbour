@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 
-	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	. "github.com/icza/gox/gox"
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/timestamppb"
+
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	accountv1 "github.com/anchoranger/harbour/gen/harbour/account/v1"

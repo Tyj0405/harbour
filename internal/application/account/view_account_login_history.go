@@ -5,8 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/anchoranger/harbour/internal/mapper/pb"
 	"github.com/jackc/pgx/v5"
+
+	mapperpb "github.com/anchoranger/harbour/internal/mapper/pb"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	accountv1 "github.com/anchoranger/harbour/gen/harbour/account/v1"
