@@ -6,10 +6,11 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectproto"
-	"github.com/anchoranger/harbour/internal/ctx/ip"
 	"github.com/go-redis/redis_rate/v10"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/types/known/durationpb"
+
+	"github.com/anchoranger/harbour/internal/ctx/ip"
 )
 
 func NewRateLimitInterceptor(rateLimiter *redis_rate.Limiter) connect.ServerInterceptor {
