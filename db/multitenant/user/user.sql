@@ -69,6 +69,10 @@ GROUP BY 1, 2, 3, 4, 5, 6, 7;
 
 -- name: GetUserRoleAndPolicies :one
 SELECT *
-FROM user_role_policies_view
 FROM active_user_role_policies_view
+WHERE id = $1;
+
+-- name: SoftDeleteUser :exec
+UPDATE users
+SET deleted_at = current_timestamp
 WHERE id = $1;
