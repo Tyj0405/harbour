@@ -20,7 +20,7 @@ CREATE TABLE shipping_routes
 
 CREATE TABLE shipping_list_items
 (
-    id                bigint PRIMARY KEY,
+    id                bigserial PRIMARY KEY,
     shipping_label_id bigint NOT NULL REFERENCES shipping_labels (id),
     cargo_id          bigint NOT NULL REFERENCES cargos (id),
     remarks           text,
