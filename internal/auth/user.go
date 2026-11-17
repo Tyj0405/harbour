@@ -35,7 +35,7 @@ const (
 	AuthenticationStateFull
 )
 
-func FromUserAndClaims(claims *UserClaims, view *models.UserRolePoliciesView) (*UserAuthenticationContext, error) {
+func FromUserAndClaims(claims *UserClaims, view *models.ActiveUserRolePoliciesView) (*UserAuthenticationContext, error) {
 	var roles []RolePolicies
 	if err := json.Unmarshal(view.Roles, &roles); err != nil {
 		return nil, err
