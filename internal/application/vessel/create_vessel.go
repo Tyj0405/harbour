@@ -4,15 +4,16 @@ import (
 	"context"
 	"fmt"
 
+	. "github.com/icza/gox/gox"
+	"github.com/jackc/pgx/v5"
+	"github.com/twpayne/go-geom"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	vesselv1 "github.com/anchoranger/harbour/gen/harbour/vessel/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/ctx/user"
 	mappersql "github.com/anchoranger/harbour/internal/mapper/sql"
-	. "github.com/icza/gox/gox"
-	"github.com/jackc/pgx/v5"
-	"github.com/twpayne/go-geom"
 )
 
 func (handler *VesselHandler) CreateVessel(ctx context.Context, request *vesselv1.CreateVesselRequest) (*vesselv1.CreateVesselResponse, error) {
