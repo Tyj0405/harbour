@@ -29,7 +29,7 @@ func (s *CargoService) ListCargos(ctx context.Context, tenantID int64, request *
 		totalPage  uint32
 		results    []*cargov1.CargoSummary
 	)
-	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (struct{}, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		queries := models.New(tx)
 		filters := &models.CountCargosParams{
 			UnitOfMeasureID: request.UnitOfMeasureId,
@@ -42,7 +42,7 @@ func (s *CargoService) ListCargos(ctx context.Context, tenantID int64, request *
 		var err error
 		totalCount, err = queries.CountCargos(ctx, filters)
 		if err != nil {
-			return struct{}{}, fmt.Errorf("count cargos: %w", err)
+			return nil, fmt.Errorf("count cargos: %w", err)
 		}
 		if totalCount > 0 {
 			totalPage = uint32((uint64(totalCount) + uint64(pageSize) - 1) / uint64(pageSize))
@@ -60,7 +60,7 @@ func (s *CargoService) ListCargos(ctx context.Context, tenantID int64, request *
 			ResultOffset:    int64(uint64(currentPage-1) * uint64(pageSize)),
 		})
 		if err != nil {
-			return struct{}{}, fmt.Errorf("list cargos: %w", err)
+			return nil, fmt.Errorf("list cargos: %w", err)
 		}
 		cargoIDs := make([]int64, 0, len(rows))
 		for _, row := range rows {
@@ -68,14 +68,14 @@ func (s *CargoService) ListCargos(ctx context.Context, tenantID int64, request *
 		}
 		relations, err := listCargoRelationsBatch(ctx, queries, cargoIDs)
 		if err != nil {
-			return struct{}{}, err
+			return nil, err
 		}
 
 		results = make([]*cargov1.CargoSummary, 0, len(rows))
 		for _, row := range rows {
 			stage, err := cargoMovementStageFromDatabase(row.LatestStage)
 			if err != nil {
-				return struct{}{}, err
+				return nil, err
 			}
 			results = append(results, &cargov1.CargoSummary{
 				Cargo:          cargoFromListRow(row),
@@ -85,7 +85,7 @@ func (s *CargoService) ListCargos(ctx context.Context, tenantID int64, request *
 				LatestMovement: latestMovement(relations.movements[row.ID]),
 			})
 		}
-		return struct{}{}, nil
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err
