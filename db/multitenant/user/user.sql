@@ -41,6 +41,23 @@ INSERT INTO users (username, email, display_name, phone_number, hashed_password)
 VALUES ($1, $2, $3, $4, $5)
 RETURNING id;
 
+-- name: UpdateUser :exec
+UPDATE users
+SET username = coalesce(sqlc.narg('username'), username),
+    email = coalesce(sqlc.narg('email'), email),
+    display_name = CASE WHEN @display_name_do_update::boolean
+        THEN sqlc.narg('display_name') ELSE display_name END,
+    phone_number = CASE WHEN @phone_number_do_update::boolean
+        THEN sqlc.narg('phone_number') ELSE phone_number END,
+    hashed_password = coalesce(sqlc.narg('hashed_password'), hashed_password)
+WHERE id = $1;
+
+-- name: SoftDeleteUser :exec
+UPDATE users
+SET deleted_at = current_timestamp
+WHERE id = $1;
+
+
 CREATE VIEW active_user_role_policies_view AS
 SELECT u.id,
        u.username,
@@ -70,9 +87,4 @@ GROUP BY 1, 2, 3, 4, 5, 6, 7;
 -- name: GetUserRoleAndPolicies :one
 SELECT *
 FROM active_user_role_policies_view
-WHERE id = $1;
-
--- name: SoftDeleteUser :exec
-UPDATE users
-SET deleted_at = current_timestamp
 WHERE id = $1;
