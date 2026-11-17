@@ -29,8 +29,10 @@ func (handler *AccountHandler) UpdateAccountPassword(ctx context.Context, reques
 		return nil, common.ErrInternal
 	}
 
-	_, err = handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
-		return nil, models.New(tx).UpdateUser(ctx, &models.UpdateUserParams{
+	jwtVersion, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (int32, error) {
+		queries := models.New(tx)
+
+		if err := queries.UpdateUser(ctx, &models.UpdateUserParams{
 			ID:                  userContext.UserId,
 			Username:            nil,
 			Email:               nil,
@@ -39,12 +41,30 @@ func (handler *AccountHandler) UpdateAccountPassword(ctx context.Context, reques
 			PhoneNumberDoUpdate: false,
 			PhoneNumber:         nil,
 			HashedPassword:      &hashedPassword,
-		})
+		}); err != nil {
+			return 0, err
+		}
+
+		return queries.BumpJwtVersion(ctx, userContext.UserId)
 	})
 	if err != nil {
 		handler.logger.DebugContext(ctx, fmt.Sprintf("failed to update user password: %v", err))
 		return nil, common.ErrInternal
 	}
 
-	return &accountv1.UpdateAccountPasswordResponse{}, nil
+	access, refresh, err := handler.authManager.Generate(ctx, auth.UserClaims{
+		TenantId:            userContext.UserId,
+		UserId:              userContext.UserId,
+		JwtVersion:          jwtVersion,
+		AuthenticationState: auth.AuthenticationStateFull,
+	})
+	if err != nil {
+		handler.logger.DebugContext(ctx, fmt.Sprintf("failed to generate new jwt token: %v", err))
+		return nil, common.ErrInternal
+	}
+
+	return &accountv1.UpdateAccountPasswordResponse{
+		AccessToken:  access.GetToken(),
+		RefreshToken: refresh.GetToken(),
+	}, nil
 }

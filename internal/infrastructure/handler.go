@@ -97,7 +97,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	}
 	grpchealth.Register(server, checker)
 	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger, notificationDispatcher))
-	accountv1connect.RegisterAccountServiceHandler(server, accounthandler.NewHandler(pool, logger, emailClient))
+	accountv1connect.RegisterAccountServiceHandler(server, accounthandler.NewHandler(pool, logger, emailClient, authManager))
 	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager, emailClient, redisRateLimiter))
 	tenantv1connect.RegisterTenantServiceHandler(server, tenanthandler.NewHandler(pool, logger))
 	filev1connect.RegisterFileServiceHandler(server, filehandler.NewHandler(pool, logger, filestore))
