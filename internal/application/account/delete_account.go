@@ -13,7 +13,7 @@ import (
 	"github.com/anchoranger/harbour/internal/ctx/user"
 )
 
-func (handler *AccountHandler) DeleteAccount(ctx context.Context, request *accountv1.DeleteAccountRequest) (*accountv1.DeleteAccountResponse, error) {
+func (handler *AccountHandler) DeleteAccount(ctx context.Context, _ *accountv1.DeleteAccountRequest) (*accountv1.DeleteAccountResponse, error) {
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
