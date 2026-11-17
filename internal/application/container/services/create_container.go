@@ -40,13 +40,11 @@ func (s *ContainerService) CreateContainer(ctx context.Context, tenantID int64, 
 		if err != nil {
 			return 0, fmt.Errorf("create container: %w", err)
 		}
-		for _, cargoID := range info.GetCargoIds() {
-			if err := queries.CreateContainerCargo(ctx, &models.CreateContainerCargoParams{
-				ContainerID: containerID,
-				CargoID:     cargoID,
-			}); err != nil {
-				return 0, fmt.Errorf("attach cargo %d to container: %w", cargoID, err)
-			}
+		if err := queries.CreateContainerCargosBatch(ctx, &models.CreateContainerCargosBatchParams{
+			ContainerID: containerID,
+			CargoIds:    info.GetCargoIds(),
+		}); err != nil {
+			return 0, fmt.Errorf("attach cargos to container: %w", err)
 		}
 		return containerID, nil
 	})

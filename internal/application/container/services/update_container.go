@@ -52,13 +52,11 @@ func (s *ContainerService) UpdateContainer(ctx context.Context, tenantID int64, 
 		if err := queries.DeleteContainerCargos(ctx, request.GetId()); err != nil {
 			return struct{}{}, fmt.Errorf("replace container cargos: %w", err)
 		}
-		for _, cargoID := range info.GetCargoIds() {
-			if err := queries.CreateContainerCargo(ctx, &models.CreateContainerCargoParams{
-				ContainerID: request.GetId(),
-				CargoID:     cargoID,
-			}); err != nil {
-				return struct{}{}, fmt.Errorf("attach cargo %d to container: %w", cargoID, err)
-			}
+		if err := queries.CreateContainerCargosBatch(ctx, &models.CreateContainerCargosBatchParams{
+			ContainerID: request.GetId(),
+			CargoIds:    info.GetCargoIds(),
+		}); err != nil {
+			return struct{}{}, fmt.Errorf("attach cargos to container: %w", err)
 		}
 		return struct{}{}, nil
 	})

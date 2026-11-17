@@ -62,31 +62,27 @@ func (s *CargoService) ListCargos(ctx context.Context, tenantID int64, request *
 		if err != nil {
 			return struct{}{}, fmt.Errorf("list cargos: %w", err)
 		}
+		cargoIDs := make([]int64, 0, len(rows))
+		for _, row := range rows {
+			cargoIDs = append(cargoIDs, row.ID)
+		}
+		relations, err := listCargoRelationsBatch(ctx, queries, cargoIDs)
+		if err != nil {
+			return struct{}{}, err
+		}
 
 		results = make([]*cargov1.CargoSummary, 0, len(rows))
 		for _, row := range rows {
-			companies, err := listCargoCompanies(ctx, queries, row.ID)
-			if err != nil {
-				return struct{}{}, err
-			}
-			containers, err := listCargoContainers(ctx, queries, row.ID)
-			if err != nil {
-				return struct{}{}, err
-			}
-			movements, err := listShippingMovements(ctx, queries, row.ID)
-			if err != nil {
-				return struct{}{}, err
-			}
 			stage, err := cargoMovementStageFromDatabase(row.LatestStage)
 			if err != nil {
 				return struct{}{}, err
 			}
 			results = append(results, &cargov1.CargoSummary{
 				Cargo:          cargoFromListRow(row),
-				Companies:      companies,
-				Containers:     containers,
+				Companies:      relations.companies[row.ID],
+				Containers:     relations.containers[row.ID],
 				LatestStage:    stage,
-				LatestMovement: latestMovement(movements),
+				LatestMovement: latestMovement(relations.movements[row.ID]),
 			})
 		}
 		return struct{}{}, nil

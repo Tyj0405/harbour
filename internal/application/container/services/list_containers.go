@@ -47,20 +47,27 @@ func (s *ContainerService) ListContainers(ctx context.Context, tenantID int64, r
 		if err != nil {
 			return struct{}{}, fmt.Errorf("list containers: %w", err)
 		}
+		containerIDs := make([]int64, 0, len(rows))
+		for _, row := range rows {
+			containerIDs = append(containerIDs, row.ID)
+		}
+		cargoRows, err := queries.ListContainerCargoReferencesBatch(ctx, containerIDs)
+		if err != nil {
+			return struct{}{}, fmt.Errorf("list container cargos: %w", err)
+		}
+		cargosByContainer := make(map[int64][]*typesv1.CargoReference, len(rows))
+		for _, cargo := range cargoRows {
+			cargosByContainer[cargo.ContainerID] = append(
+				cargosByContainer[cargo.ContainerID],
+				&typesv1.CargoReference{Id: cargo.CargoID, Name: cargo.CargoName},
+			)
+		}
 
 		results = make([]*containerv1.CargoContainerSummary, 0, len(rows))
 		for _, row := range rows {
-			cargoRows, err := queries.ListContainerCargoReferences(ctx, row.ID)
-			if err != nil {
-				return struct{}{}, fmt.Errorf("list container %d cargos: %w", row.ID, err)
-			}
-			cargos := make([]*typesv1.CargoReference, 0, len(cargoRows))
-			for _, cargo := range cargoRows {
-				cargos = append(cargos, &typesv1.CargoReference{Id: cargo.ID, Name: cargo.Name})
-			}
 			results = append(results, &containerv1.CargoContainerSummary{
 				Info:   containerFromListRow(row),
-				Cargos: cargos,
+				Cargos: cargosByContainer[row.ID],
 			})
 		}
 		return struct{}{}, nil
