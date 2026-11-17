@@ -59,51 +59,51 @@ func (s *AuthService) SendSmsCode(ctx context.Context, tenantId int64, phoneNumb
 }
 
 func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, emailAddress string) error {
-	_, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
+	code, err := generateSixDigitCode()
+	if err != nil {
+		return err
+	}
+
+	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
 		user, err := queries.GetUserByEmail(ctx, &emailAddress)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, nil
-			}
-			return nil, err
-		}
-
-		code, err := generateSixDigitCode()
 		if err != nil {
 			return nil, err
 		}
 
 		_, err = queries.CreateOneTimeCode(ctx, &models.CreateOneTimeCodeParams{Code: code, UserID: user.ID, ExpireAt: time.Now().Add(15 * time.Minute)})
-		if err != nil {
-			return nil, err
-		}
-
-		tmplFile := "template/one_time_code.html.tmpl"
-		tmpl, err := template.New(tmplFile).ParseFiles(tmplFile)
-		if err != nil {
-			return nil, err
-		}
-
-		var output bytes.Buffer
-		if err := tmpl.Execute(&output, models2.OneTimeCodeEmailContext{
-			Username:     user.Username,
-			Code:         code,
-			ValidMinutes: 15,
-			Reason:       "Account Login",
-		}); err != nil {
-			return nil, err
-		}
-
-		recipients := []email.Address{{Name: user.Username, Email: emailAddress}}
-		subject := fmt.Sprintf("Your one time code is %s", code)
-		if err := s.email.SendMail(recipients, subject, "text/html", output.String()); err != nil {
-			return nil, err
-		}
-
 		return user, nil
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	tmplFile := "template/one_time_code.html.tmpl"
+	tmpl, err := template.New(tmplFile).ParseFiles(tmplFile)
+	if err != nil {
+		return err
+	}
+
+	var output bytes.Buffer
+	if err := tmpl.Execute(&output, models2.OneTimeCodeEmailContext{
+		Username:     user.Username,
+		Code:         code,
+		ValidMinutes: 15,
+		Reason:       "Account Login",
+	}); err != nil {
+		return err
+	}
+
+	recipients := []email.Address{{Name: user.Username, Email: emailAddress}}
+	subject := fmt.Sprintf("Your one time code is %s", code)
+	if err := s.email.SendMail(recipients, subject, "text/html", output.String()); err != nil {
+		return err
+	}
+
 	return err
 }
 
