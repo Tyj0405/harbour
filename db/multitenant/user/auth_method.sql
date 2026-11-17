@@ -21,12 +21,22 @@ CREATE TABLE sms_codes
     created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
 
+-- name: RemoveUserSmsCode :exec
+DELETE
+FROM sms_codes
+WHERE user_id = $1;
+
 CREATE TABLE email_codes
 (
     id         bigserial PRIMARY KEY,
     user_id    bigint      NOT NULL UNIQUE REFERENCES users (id),
     created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
+
+-- name: RemoveUserEmailCode :exec
+DELETE
+FROM email_codes
+WHERE user_id = $1;
 
 CREATE TABLE authenticator_apps
 (
@@ -39,6 +49,11 @@ CREATE TABLE authenticator_apps
 
 -- name: GetUserAuthenticatorApp :one
 SELECT *
+FROM authenticator_apps
+WHERE user_id = $1;
+
+-- name: RemoveUserAuthenticatorApp :exec
+DELETE
 FROM authenticator_apps
 WHERE user_id = $1;
 
