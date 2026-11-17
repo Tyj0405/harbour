@@ -5,8 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/anchoranger/harbour/internal/auth"
 
 	models2 "github.com/anchoranger/harbour/internal/models"
 
@@ -59,6 +60,10 @@ func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, emailAd
 		}
 
 		_, err = queries.CreateOneTimeCode(ctx, &models.CreateOneTimeCodeParams{Code: code, UserID: user.ID, ExpireAt: time.Now().Add(15 * time.Minute)})
+		if err != nil {
+			return nil, err
+		}
+
 		return user, nil
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
