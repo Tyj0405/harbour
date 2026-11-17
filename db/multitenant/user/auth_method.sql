@@ -65,6 +65,11 @@ CREATE TABLE backup_codes
     UNIQUE (user_id, code)
 );
 
+-- name: GetUserBackupCodes :many
+SELECT *
+FROM backup_codes
+WHERE user_id = $1;
+
 -- name: InsertUserBackupCode :exec
 INSERT INTO backup_codes (user_id, code)
 VALUES ($1, $2);
