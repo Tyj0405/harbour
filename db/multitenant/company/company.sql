@@ -23,3 +23,9 @@ CREATE TABLE company_profile_images
     PRIMARY KEY (company_id, file_id)
 );
 
+-- name: ListShippingCompanyOptions :many
+SELECT id, name
+FROM companies
+WHERE deleted_at IS NULL
+ORDER BY name, id;
+

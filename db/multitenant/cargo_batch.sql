@@ -191,6 +191,30 @@ FROM unnest(sqlc.arg(cargo_ids)::bigint[]) WITH ORDINALITY cargos(cargo_id, posi
      LATERAL (SELECT cargos.cargo_id, remarks.remarks, present.remarks_present) input
 RETURNING id, cargo_id;
 
+-- name: LockShippingListItemsForManualIDs :exec
+LOCK TABLE shipping_list_items IN SHARE ROW EXCLUSIVE MODE;
+
+-- name: CreateShippingListItemsWithIDsBatch :many
+INSERT INTO shipping_list_items (id, shipping_label_id, cargo_id, remarks)
+SELECT ids.item_id, sqlc.arg(shipping_label_id)::bigint, cargos.cargo_id,
+       CASE WHEN present.remarks_present THEN remarks.remarks ELSE NULL END
+FROM unnest(sqlc.arg(item_ids)::bigint[]) WITH ORDINALITY ids(item_id, position)
+         JOIN unnest(sqlc.arg(cargo_ids)::bigint[]) WITH ORDINALITY cargos(cargo_id, position)
+              USING (position)
+         JOIN unnest(sqlc.arg(remarks)::text[]) WITH ORDINALITY remarks(remarks, position)
+              USING (position)
+         JOIN unnest(sqlc.arg(remarks_present)::boolean[]) WITH ORDINALITY present(remarks_present, position)
+              USING (position)
+ON CONFLICT (id) DO NOTHING
+RETURNING id, cargo_id;
+
+-- name: AdvanceShippingListItemIDSequence :exec
+SELECT setval(sequence_id, last_item_id)
+FROM (SELECT pg_get_serial_sequence('shipping_list_items', 'id')::regclass AS sequence_id,
+             (SELECT MAX(id) FROM shipping_list_items) AS last_item_id) state
+WHERE sequence_id IS NOT NULL
+  AND last_item_id > COALESCE(pg_sequence_last_value(sequence_id), 0);
+
 -- name: UpsertShippingListItemImagesBatch :exec
 INSERT INTO shipping_list_item_images (shipping_list_item_id, file_id, remarks)
 SELECT input.item_id,
