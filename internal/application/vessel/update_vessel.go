@@ -25,20 +25,19 @@ func (handler *VesselHandler) UpdateVessel(ctx context.Context, request *vesselv
 		return nil, common.ErrUnauthenticated
 	}
 
-	var coordinate geom.MultiPolygon
+	var coordinate *geom.MultiPolygon
 	updatePaths := request.UpdateMask.Paths
 	info := request.Info
-	if slices.Contains(updatePaths, "navigation.coordinate") && info.Navigation != nil {
+	if info.Navigation != nil && slices.Contains(updatePaths, "navigation.coordinate") {
 		var geometry geom.T
-		if err := geojson.Unmarshal(info.Navigation.Geometry, &geometry); err != nil {
+		if err := geojson.Unmarshal(info.Navigation.Coordinate, &geometry); err != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "navigation.coordinate geojson is invalid.")
 		}
 
-		tmp, ok := geometry.(*geom.MultiPolygon)
+		coordinate, ok = geometry.(*geom.MultiPolygon)
 		if !ok {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "navigation.coordinate geojson is not a valid multipolygon.")
 		}
-		coordinate = *tmp
 	}
 
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {

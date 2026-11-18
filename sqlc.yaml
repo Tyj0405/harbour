@@ -19,7 +19,10 @@ overrides:
       go_type: "github.com/twpayne/go-geom.MultiPolygon"
 
     - db_type: "geometry"
-      go_type: "github.com/twpayne/go-geom.MultiPolygon"
+      go_type:
+        import: "github.com/twpayne/go-geom"
+        type: "MultiPolygon"
+        pointer: true
       nullable: true
 sql:
   - engine: "postgresql"
