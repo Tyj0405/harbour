@@ -37,6 +37,9 @@ func (handler *CompanyHandler) ListCompanies(ctx context.Context, request *compa
 			Query:           request.Query,
 			HideSoftDeleted: true,
 		})
+		if err != nil {
+			return nil, err
+		}
 
 		totalPage = uint32(max(total-1, 0))/request.Pagination.PageSize + 1
 		currentPage = min(currentPage, totalPage)

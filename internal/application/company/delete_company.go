@@ -3,13 +3,14 @@ package company
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
+	"go.uber.org/zap"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	companyv1 "github.com/anchoranger/harbour/gen/harbour/company/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/ctx/user"
-	"github.com/jackc/pgx/v5"
-	"go.uber.org/zap"
 )
 
 func (handler *CompanyHandler) DeleteCompany(ctx context.Context, request *companyv1.DeleteCompanyRequest) (*companyv1.DeleteCompanyResponse, error) {
