@@ -4,9 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	connect "connectrpc.com/connect/v2"
 	. "github.com/icza/gox/gox"
 	"github.com/jackc/pgx/v5"
 	"github.com/twpayne/go-geom"
+	"github.com/twpayne/go-geom/encoding/geojson"
+
+	"github.com/anchoranger/harbour/internal/mapper"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	vesselv1 "github.com/anchoranger/harbour/gen/harbour/vessel/v1"
@@ -23,6 +27,21 @@ func (handler *VesselHandler) CreateVessel(ctx context.Context, request *vesselv
 	}
 
 	info := request.Info
+
+	var coordinate geom.MultiPolygon
+	if info.Navigation != nil {
+		var geometry geom.T
+		if err := geojson.Unmarshal(info.Navigation.Geometry, &geometry); err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "navigation.coordinate geojson is invalid.")
+		}
+
+		tmp, ok := geometry.(*geom.MultiPolygon)
+		if !ok {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "navigation.coordinate geojson is not a valid multipolygon.")
+		}
+		coordinate = *tmp
+	}
+
 	vesselId, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (int64, error) {
 		queries := models.New(tx)
 
@@ -39,15 +58,28 @@ func (handler *VesselHandler) CreateVessel(ctx context.Context, request *vesselv
 			return 0, err
 		}
 
-		if err := queries.InsertVesselNavigationStatus(ctx, &models.InsertVesselNavigationStatusParams{
-			VesselID:    vesselId,
-			Coordinate:  geom.MultiPolygon{},
-			Status:      mappersql.MapToVesselNavigationStatus(info.Navigation.Status),
-			AnchorageID: If(info.Navigation.Anchorage != nil, &info.Navigation.Anchorage.Id, nil),
-			ChannelID:   If(info.Navigation.Anchorage != nil, &info.Navigation.Anchorage.Id, nil),
-			BerthID:     If(info.Navigation.Anchorage != nil, &info.Navigation.Anchorage.Id, nil),
-		}); err != nil {
-			return 0, err
+		if info.Navigation != nil {
+			if err := queries.InsertVesselNavigationStatus(ctx, &models.InsertVesselNavigationStatusParams{
+				VesselID:    vesselId,
+				Coordinate:  coordinate,
+				Status:      mappersql.MapToVesselNavigationStatus(info.Navigation.Status),
+				AnchorageID: IfFunc(info.Navigation.Anchorage != nil, func() *int64 { return &info.Navigation.Anchorage.Id }, mapper.NilFunc),
+				ChannelID:   IfFunc(info.Navigation.Channel != nil, func() *int64 { return &info.Navigation.Channel.Id }, mapper.NilFunc),
+				BerthID:     IfFunc(info.Navigation.Berth != nil, func() *int64 { return &info.Navigation.Berth.Id }, mapper.NilFunc),
+			}); err != nil {
+				return 0, err
+			}
+		} else {
+			if err := queries.InsertVesselNavigationStatus(ctx, &models.InsertVesselNavigationStatusParams{
+				VesselID:    vesselId,
+				Coordinate:  coordinate,
+				Status:      models.NavigationStatusUnderway,
+				AnchorageID: nil,
+				ChannelID:   nil,
+				BerthID:     nil,
+			}); err != nil {
+				return 0, err
+			}
 		}
 
 		return vesselId, nil

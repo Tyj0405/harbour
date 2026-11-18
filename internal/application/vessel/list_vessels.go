@@ -2,7 +2,6 @@ package vessel
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -34,31 +33,25 @@ func (handler *VesselHandler) ListVessels(ctx context.Context, request *vesselv1
 	rows, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) ([]*models.ListVesselsRow, error) {
 		queries := models.New(tx)
 
-		total, err := queries.CountVessel(ctx)
+		total, err := queries.CountVessel(ctx, false)
 		if err != nil {
 			return nil, err
 		}
 
-		totalPage = uint32(total-1)/request.Pagination.PageSize + 1
+		totalPage = uint32(max(total-1, 0))/request.Pagination.PageSize + 1
 		currentPage = min(currentPage, totalPage)
 		currentPage = max(currentPage, 1)
 
+		if total == 0 {
+			return []*models.ListVesselsRow{}, nil
+		}
+
 		return queries.ListVessels(ctx, &models.ListVesselsParams{
-			Offset: int32((currentPage - 1) * request.Pagination.PageSize),
-			Limit:  int32(request.Pagination.PageSize),
+			ShowSoftDeleted: false,
+			Offset:          int32((currentPage - 1) * request.Pagination.PageSize),
+			Limit:           int32(request.Pagination.PageSize),
 		})
 	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return &vesselv1.ListVesselsResponse{
-			Results: []*typesv1.Vessel{},
-			Pagination: &typesv1.PaginationResponse{
-				NumberOfResults: 0,
-				CurrentPage:     1,
-				TotalPage:       0,
-				TotalCount:      0,
-			},
-		}, nil
-	}
 	if err != nil {
 		handler.logger.DebugContext(ctx, fmt.Sprintf("failed to list vessels: %v", err))
 		return nil, common.ErrInternal

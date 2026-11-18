@@ -22,7 +22,10 @@ func (handler *VesselHandler) GetVessel(ctx context.Context, request *vesselv1.G
 	}
 
 	row, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetVesselByIdRow, error) {
-		return models.New(tx).GetVesselById(ctx, request.Id)
+		return models.New(tx).GetVesselById(ctx, &models.GetVesselByIdParams{
+			ID:              request.Id,
+			ShowSoftDeleted: false,
+		})
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, common.ErrNotFound
