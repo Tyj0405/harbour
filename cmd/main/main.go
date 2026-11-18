@@ -66,7 +66,7 @@ func main() {
 					redisClient := bootstrap.GetRedis(ctx, logger, conf.Redis)
 					defer func(redis *redis.Client) { _ = redis.Close() }(redisClient)
 
-					bootstrap.RunRootMigration(conf.Database)
+					bootstrap.RunFullRootMigration(conf.Database)
 
 					handler := bootstrap.GetHandler(ctx, pool, redisClient, logger, conf)
 

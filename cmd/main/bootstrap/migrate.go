@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"fmt"
+
 	"github.com/anchoranger/harbour/internal/env"
 	"github.com/anchoranger/harbour/internal/infrastructure/database/migrate"
 )
@@ -8,7 +10,7 @@ import (
 func RunRootMigration(dbConfig env.DatabaseConfig) {
 	root, err := migrate.NewRoot(dbConfig)
 	if err != nil {
-		panic("Root migrator failed to initialize.")
+		panic(fmt.Sprintf("root migrator failed to initialize: %v", err))
 	}
 	defer func(root *migrate.RootMigrator) { _ = root.Close() }(root)
 
@@ -23,7 +25,7 @@ func RunRootMigration(dbConfig env.DatabaseConfig) {
 func RunTenantMigration(dbConfig env.DatabaseConfig, schema string) {
 	tenant, err := migrate.NewTenant(dbConfig, schema)
 	if err != nil {
-		panic("Tenant migrator failed to initialize.")
+		panic(fmt.Sprintf("tenant migrator failed to initialize: %v", err))
 	}
 	defer func(tenant *migrate.TenantMigrator) { _ = tenant.Close() }(tenant)
 
@@ -32,5 +34,20 @@ func RunTenantMigration(dbConfig env.DatabaseConfig, schema string) {
 	}
 	if err := tenant.Up(); err != nil {
 		panic("Tenant up on " + schema + " failed to run")
+	}
+}
+
+func RunFullRootMigration(dbConfig env.DatabaseConfig) {
+	root, err := migrate.NewFullRoot(dbConfig)
+	if err != nil {
+		panic(fmt.Sprintf("full root migrator failed to initialize: %v", err))
+	}
+	defer func(root *migrate.FullRootMigrator) { _ = root.Close() }(root)
+
+	if err := root.CreateSchema(); err != nil {
+		panic(fmt.Sprintf("full root schema create failed to run: %v", err))
+	}
+	if err := root.Up(); err != nil {
+		panic(fmt.Sprintf("full root up failed to run: %v", err))
 	}
 }
