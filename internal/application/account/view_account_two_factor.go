@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/anchoranger/harbour/internal/mapper"
+
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
@@ -70,12 +72,18 @@ func (handler *AccountHandler) ViewAccountTwoFactor(ctx context.Context, _ *acco
 	}
 
 	return &accountv1.ViewAccountTwoFactorResponse{
-		Sms:   If(methods.sms != nil, &typesv1.UserSMS2FA{EnabledAt: timestamppb.New(methods.sms.CreatedAt)}, nil),
-		Email: If(methods.email != nil, &typesv1.UserEmail2FA{EnabledAt: timestamppb.New(methods.email.CreatedAt)}, nil),
-		Totp: If(methods.totp != nil, &typesv1.UserTotp2FA{
-			Name:      methods.totp.Name,
-			Secret:    methods.totp.Secret,
-			EnabledAt: timestamppb.New(methods.totp.CreatedAt),
-		}, nil),
+		Sms: IfFunc(methods.sms != nil, func() *typesv1.UserSMS2FA {
+			return &typesv1.UserSMS2FA{EnabledAt: timestamppb.New(methods.sms.CreatedAt)}
+		}, mapper.NilFunc),
+		Email: IfFunc(methods.email != nil, func() *typesv1.UserEmail2FA {
+			return &typesv1.UserEmail2FA{EnabledAt: timestamppb.New(methods.email.CreatedAt)}
+		}, mapper.NilFunc),
+		Totp: IfFunc(methods.totp != nil, func() *typesv1.UserTotp2FA {
+			return &typesv1.UserTotp2FA{
+				Name:      methods.totp.Name,
+				Secret:    methods.totp.Secret,
+				EnabledAt: timestamppb.New(methods.totp.CreatedAt),
+			}
+		}, mapper.NilFunc),
 	}, nil
 }
