@@ -16,6 +16,9 @@ import (
 	"github.com/anchoranger/harbour/gen/harbour/address/v1/addressv1connect"
 	addresshandler "github.com/anchoranger/harbour/internal/application/address"
 
+	"github.com/anchoranger/harbour/gen/harbour/company/v1/companyv1connect"
+	companyhandler "github.com/anchoranger/harbour/internal/application/company"
+
 	"github.com/anchoranger/harbour/gen/harbour/vessel/v1/vesselv1connect"
 
 	accounthandler "github.com/anchoranger/harbour/internal/application/account"
@@ -120,6 +123,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	movementv1connect.RegisterShippingMovementServiceHandler(server, movementhandler.NewMovementHandler(pool, logger))
 	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger, notificationDispatcher))
 	vesselv1connect.RegisterVesselServiceHandler(server, vesselhandler.NewHandler(pool, logger))
+	companyv1connect.RegisterCompanyServiceHandler(server, companyhandler.NewHandler(pool, logger))
 	addressv1connect.RegisterAddressServiceHandler(server, addresshandler.NewHandler(pool, logger))
 
 	mux := http.NewServeMux()
