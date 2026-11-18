@@ -45,6 +45,11 @@ type TenantMigrator struct {
 	schema string
 }
 
+type FullRootMigrator struct {
+	*RootMigrator
+	TenantMigrators []*TenantMigrator
+}
+
 func open(dbConfig env.DatabaseConfig, schema string) (*sql.DB, error) {
 	db, err := sql.Open("pgx", dbConfig.AsPostgresDsn())
 	if err != nil {
@@ -128,12 +133,74 @@ func NewTenant(dbConfig env.DatabaseConfig, schema string) (*TenantMigrator, err
 	return &TenantMigrator{db, schema}, nil
 }
 
+func NewFullRoot(dbConfig env.DatabaseConfig) (*FullRootMigrator, error) {
+	root, err := NewRoot(dbConfig)
+	if err != nil {
+		return nil, err
+	}
+
+	tenants := root.GetTenantSchemas()
+	migrators := make([]*TenantMigrator, len(tenants))
+	for i, tenant := range tenants {
+		migrator, err := NewTenant(dbConfig, tenant)
+		if err != nil {
+			for _, migrator := range migrators {
+				_ = migrator.Close()
+			}
+			_ = root.Close()
+
+			return nil, err
+		}
+
+		migrators[i] = migrator
+	}
+
+	return &FullRootMigrator{root, migrators}, nil
+}
+
+func ConvertTenantIdToSchemaName(tenantId int64) string {
+	return fmt.Sprintf("t%d", tenantId)
+}
+
+func (m *RootMigrator) GetTenantSchemas() []string {
+	var tenants []string
+
+	rows, err := m.db.Query("select id from tenants")
+	if err != nil {
+		return tenants
+	}
+	defer func(rows *sql.Rows) { _ = rows.Close() }(rows)
+
+	for rows.Next() {
+		var tenantId int64
+		if err := rows.Scan(&tenantId); err != nil {
+			return tenants
+		}
+		tenants = append(tenants, ConvertTenantIdToSchemaName(tenantId))
+	}
+	return tenants
+}
+
 func (m *RootMigrator) CreateSchema() error {
 	return createSchema(m.db, m.schema)
 }
 
 func (m *TenantMigrator) CreateSchema() error {
 	return createSchema(m.db, m.schema)
+}
+
+func (m *FullRootMigrator) CreateSchema() error {
+	if err := m.RootMigrator.CreateSchema(); err != nil {
+		return err
+	}
+
+	for _, migrator := range m.TenantMigrators {
+		if err := migrator.CreateSchema(); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (m *RootMigrator) Up() error {
@@ -144,12 +211,36 @@ func (m *TenantMigrator) Up() error {
 	return up(m.db, multitenantSchema)
 }
 
+func (m *FullRootMigrator) Up() error {
+	if err := m.RootMigrator.Up(); err != nil {
+		return err
+	}
+
+	for _, migrator := range m.TenantMigrators {
+		if err := migrator.Up(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func (m *RootMigrator) Down() error {
 	return down(m.db, rootSchema)
 }
 
 func (m *TenantMigrator) Down() error {
 	return down(m.db, multitenantSchema)
+}
+
+func (m *FullRootMigrator) Down() error {
+	for _, migrator := range m.TenantMigrators {
+		if err := migrator.Down(); err != nil {
+			return err
+		}
+	}
+
+	return m.RootMigrator.Down()
 }
 
 func (m *RootMigrator) Version() error {
@@ -160,10 +251,31 @@ func (m *TenantMigrator) Version() error {
 	return version(m.db, multitenantSchema)
 }
 
+func (m *FullRootMigrator) Version() error {
+	if err := m.RootMigrator.Version(); err != nil {
+		return err
+	}
+
+	for _, migrator := range m.TenantMigrators {
+		if err := migrator.Version(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func (m *RootMigrator) Close() error {
 	return m.db.Close()
 }
 
 func (m *TenantMigrator) Close() error {
 	return m.db.Close()
+}
+
+func (m *FullRootMigrator) Close() error {
+	for _, migrator := range m.TenantMigrators {
+		_ = migrator.Close()
+	}
+	return m.RootMigrator.Close()
 }

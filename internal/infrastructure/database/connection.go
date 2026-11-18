@@ -97,16 +97,12 @@ func (p *Pool) WithSchema[K any](
 	return ret, nil
 }
 
-func ConvertTenantIdToSchemaName(tenantId int64) string {
-	return fmt.Sprintf("t%d", tenantId)
-}
-
 /*
  Utility functions
 */
 
 func (p *Pool) WithTenantSchema[K any](ctx context.Context, tenantId int64, fn func(ctx context.Context, tx pgx.Tx) (K, error)) (K, error) {
-	return p.WithSchema(ctx, ConvertTenantIdToSchemaName(tenantId), fn, func(ctx context.Context, conn *pgx.Conn) error {
+	return p.WithSchema(ctx, migrate.ConvertTenantIdToSchemaName(tenantId), fn, func(ctx context.Context, conn *pgx.Conn) error {
 		return registerCustomTypes(conn, []string{
 			"incident_status",
 			"navigation_status",
@@ -124,7 +120,7 @@ func (p *Pool) WithRootSchema[K any](ctx context.Context, fn func(ctx context.Co
 
 // CreateTenantSchema initializes the base multitenant schema with the schema name.
 func (p *Pool) CreateTenantSchema(tenantId int64) error {
-	migrator, err := migrate.NewTenant(p.config, ConvertTenantIdToSchemaName(tenantId))
+	migrator, err := migrate.NewTenant(p.config, migrate.ConvertTenantIdToSchemaName(tenantId))
 	if err != nil {
 		return err
 	}
