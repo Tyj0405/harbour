@@ -32,7 +32,8 @@ func (handler *VesselHandler) ListVessels(ctx context.Context, request *vesselv1
 	rows, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) ([]*models.ListVesselsRow, error) {
 		queries := models.New(tx)
 
-		total, err := queries.CountVessel(ctx, false)
+		var err error
+		total, err = queries.CountVessel(ctx, false)
 		if err != nil {
 			return nil, err
 		}

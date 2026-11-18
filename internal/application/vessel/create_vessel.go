@@ -28,18 +28,17 @@ func (handler *VesselHandler) CreateVessel(ctx context.Context, request *vesselv
 
 	info := request.Info
 
-	var coordinate geom.MultiPolygon
-	if info.Navigation != nil {
+	var coordinate *geom.MultiPolygon
+	if info.Navigation != nil && info.Navigation.Coordinate != nil {
 		var geometry geom.T
-		if err := geojson.Unmarshal(info.Navigation.Geometry, &geometry); err != nil {
+		if err := geojson.Unmarshal(info.Navigation.Coordinate, &geometry); err != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "navigation.coordinate geojson is invalid.")
 		}
 
-		tmp, ok := geometry.(*geom.MultiPolygon)
+		coordinate, ok = geometry.(*geom.MultiPolygon)
 		if !ok {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "navigation.coordinate geojson is not a valid multipolygon.")
 		}
-		coordinate = *tmp
 	}
 
 	vesselId, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (int64, error) {

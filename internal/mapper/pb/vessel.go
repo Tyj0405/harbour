@@ -33,8 +33,8 @@ func MapToVessel(vessel *models.Vessel, navigation *models.VesselNavigationStatu
 			mapper.NilFunc,
 		),
 		Navigation: &typesv1.VesselNavigation{
-			Geometry: First(geojson.Marshal(&navigation.Coordinate)),
-			Status:   MapToVesselNavigationStatus(navigation.Status),
+			Coordinate: IfFunc(navigation.Coordinate != nil, func() []byte { return First(geojson.Marshal(navigation.Coordinate)) }, mapper.NilFunc),
+			Status:     MapToVesselNavigationStatus(navigation.Status),
 			Anchorage: IfFunc(navigation.AnchorageID != nil,
 				func() *typesv1.LocationReference {
 					return &typesv1.LocationReference{
