@@ -10,7 +10,7 @@ import (
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	shippingmovementv1 "github.com/anchoranger/harbour/gen/harbour/shipping/movement/v1"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
-	"github.com/anchoranger/harbour/internal/application/common"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func movementTypeFromDatabase(value string) (typesv1.ShippingMovementType, error) {
@@ -43,9 +43,9 @@ func movementSummaryFromRow(row *models.ListShippingMovementsRow, items map[stri
 	if err != nil {
 		return nil, err
 	}
-	created, err := common.Timestamp(row.CreatedAt, "shipping movement", row.MovementID)
-	if err != nil {
-		return nil, err
+	created := timestamppb.New(row.CreatedAt)
+	if err := created.CheckValid(); err != nil {
+		return nil, fmt.Errorf("shipping movement %d has an invalid created time: %w", row.MovementID, err)
 	}
 	key := fmt.Sprintf("%s:%d", row.MovementType, row.MovementID)
 	return &shippingmovementv1.ShippingMovementSummary{
@@ -119,9 +119,9 @@ func onloadingMovementDetails(ctx context.Context, queries *models.Queries, row 
 			Images:  images[item.ID],
 		})
 	}
-	created, err := common.Timestamp(row.CreatedAt, "onloading movement", row.ShippingLabelID)
-	if err != nil {
-		return nil, err
+	created := timestamppb.New(row.CreatedAt)
+	if err := created.CheckValid(); err != nil {
+		return nil, fmt.Errorf("onloading movement %d has an invalid created time: %w", row.ShippingLabelID, err)
 	}
 	return &shippingmovementv1.ShippingMovementDetails{
 		ShippingMovement: &typesv1.ShippingMovement{
@@ -167,9 +167,9 @@ func unloadingMovementDetails(ctx context.Context, queries *models.Queries, row 
 			Images:  images[item.ID],
 		})
 	}
-	created, err := common.Timestamp(row.CreatedAt, "unloading movement", row.ShippingLabelID)
-	if err != nil {
-		return nil, err
+	created := timestamppb.New(row.CreatedAt)
+	if err := created.CheckValid(); err != nil {
+		return nil, fmt.Errorf("unloading movement %d has an invalid created time: %w", row.ShippingLabelID, err)
 	}
 	return &shippingmovementv1.ShippingMovementDetails{
 		ShippingMovement: &typesv1.ShippingMovement{

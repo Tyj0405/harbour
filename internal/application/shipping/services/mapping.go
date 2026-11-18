@@ -8,7 +8,7 @@ import (
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	shippinglistv1 "github.com/anchoranger/harbour/gen/harbour/shipping/list/v1"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
-	"github.com/anchoranger/harbour/internal/application/common"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type shippingListRelations struct {
@@ -55,9 +55,9 @@ func shippingListInfo(
 	createdAt time.Time,
 	routes []*typesv1.ShippingRoute,
 ) (*typesv1.ShippingList, error) {
-	created, err := common.Timestamp(createdAt, "shipping list", id)
-	if err != nil {
-		return nil, err
+	created := timestamppb.New(createdAt)
+	if err := created.CheckValid(); err != nil {
+		return nil, fmt.Errorf("shipping list %d has an invalid created time: %w", id, err)
 	}
 	return &typesv1.ShippingList{
 		Id:              id,
