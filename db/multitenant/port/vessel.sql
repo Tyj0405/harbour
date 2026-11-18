@@ -41,7 +41,7 @@ CREATE TABLE vessel_containers
 -- name: CountVessel :one
 SELECT COUNT(*)
 FROM vessels v
-WHERE (@show_soft_deleted::boolean OR deleted_at IS NOT NULL);
+WHERE (@show_soft_deleted::boolean OR deleted_at IS NULL);
 
 -- name: ListVessels :many
 SELECT sqlc.embed(v),
@@ -56,7 +56,7 @@ FROM vessels v
          LEFT JOIN channels ch on vns.channel_id = ch.id
          LEFT JOIN berths b on vns.berth_id = b.id
          LEFT JOIN companies c on v.owner_company_id = c.id
-WHERE (@show_soft_deleted::boolean OR v.deleted_at IS NOT NULL)
+WHERE (@show_soft_deleted::boolean OR v.deleted_at IS NULL)
 OFFSET sqlc.arg('offset') LIMIT sqlc.arg('limit');
 
 -- name: GetVesselById :one
@@ -73,7 +73,7 @@ FROM vessels v
          LEFT JOIN berths b on vns.berth_id = b.id
          LEFT JOIN companies c on v.owner_company_id = c.id
 WHERE v.id = $1
-  AND (@show_soft_deleted::boolean OR v.deleted_at IS NOT NULL);
+  AND (@show_soft_deleted::boolean OR v.deleted_at IS NULL);
 
 -- name: SoftDeleteVessel :exec
 UPDATE vessels
@@ -102,7 +102,7 @@ SET name = coalesce(sqlc.narg('name'), name),
     dwt = coalesce(sqlc.narg('dwt'), dwt),
     owner_company_id = CASE WHEN @owner_company_do_update::boolean
         THEN sqlc.narg('owner_company_id') ELSE owner_company_id END
-WHERE id = $1 AND deleted_at IS NOT NULL;
+WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: UpdateVesselNavigationStatus :exec
 UPDATE vessel_navigation_status
@@ -112,4 +112,4 @@ SET coordinate = CASE WHEN @coordinate_do_update::boolean
     anchorage_id = @anchorage_id,
     channel_id = @channel_id,
     berth_id = @berth_id
-WHERE vessel_id = $1 AND deleted_at IS NOT NULL;
+WHERE vessel_id = $1 AND deleted_at IS NULL;
