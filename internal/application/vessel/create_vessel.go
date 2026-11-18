@@ -52,7 +52,7 @@ func (handler *VesselHandler) CreateVessel(ctx context.Context, request *vesselv
 			Mmsi:           info.Mmsi,
 			Callsign:       info.Callsign,
 			Dwt:            info.Dwt,
-			OwnerCompanyID: If(info.OwnerCompany != nil, &info.OwnerCompany.Id, nil),
+			OwnerCompanyID: IfFunc(info.OwnerCompany != nil, func() *int64 { return &info.OwnerCompany.Id }, mapper.NilFunc),
 		})
 		if err != nil {
 			return 0, err

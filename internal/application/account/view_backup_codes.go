@@ -5,9 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/icza/gox/slicesx"
 	"github.com/jackc/pgx/v5"
-
-	"github.com/anchoranger/harbour/internal/mapper"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	accountv1 "github.com/anchoranger/harbour/gen/harbour/account/v1"
@@ -35,7 +34,7 @@ func (handler *AccountHandler) ViewBackupCodes(ctx context.Context, _ *accountv1
 		handler.logger.DebugContext(ctx, fmt.Sprintf("failed to get account user %d backup codes: %v", userContext.UserId, err))
 	}
 
-	return &accountv1.ViewBackupCodesResponse{Codes: mapper.MapMany(codes, func(in *models.BackupCode) string {
+	return &accountv1.ViewBackupCodesResponse{Codes: slicesx.Props(codes, func(in *models.BackupCode) string {
 		return in.Code
 	})}, nil
 }

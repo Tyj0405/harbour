@@ -4,14 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/icza/gox/slicesx"
 	"github.com/jackc/pgx/v5"
 
 	mapperpb "github.com/anchoranger/harbour/internal/mapper/pb"
 
-	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
-	"github.com/anchoranger/harbour/internal/mapper"
-
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	vesselv1 "github.com/anchoranger/harbour/gen/harbour/vessel/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
@@ -58,7 +57,7 @@ func (handler *VesselHandler) ListVessels(ctx context.Context, request *vesselv1
 	}
 
 	return &vesselv1.ListVesselsResponse{
-		Results: mapper.MapMany(rows, func(in *models.ListVesselsRow) (out *typesv1.Vessel) {
+		Results: slicesx.Props(rows, func(in *models.ListVesselsRow) (out *typesv1.Vessel) {
 			return mapperpb.MapToVessel(&in.Vessel, &in.VesselNavigationStatus, mapperpb.MapToVesselParams{
 				AnchorageName:    in.AnchorageName,
 				ChannelName:      in.ChannelName,
