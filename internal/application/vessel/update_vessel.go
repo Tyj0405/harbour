@@ -28,9 +28,10 @@ func (handler *VesselHandler) UpdateVessel(ctx context.Context, request *vesselv
 	var coordinate *geom.MultiPolygon
 	updatePaths := request.UpdateMask.Paths
 	info := request.Info
-	if slices.Contains(updatePaths, "navigation.coordinate") {
+	navigation := info.GetNavigation()
+	if slices.Contains(updatePaths, "navigation.geometry") {
 		var geometry geom.T
-		if err := geojson.Unmarshal(info.Navigation.Geometry, &geometry); err != nil {
+		if err := geojson.Unmarshal(navigation.GetGeometry(), &geometry); err != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "navigation.coordinate geojson is invalid.")
 		}
 
@@ -38,6 +39,20 @@ func (handler *VesselHandler) UpdateVessel(ctx context.Context, request *vesselv
 		if !ok {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "navigation.coordinate geojson is not a valid multipolygon.")
 		}
+	}
+	var anchorageID, channelID, berthID *int64
+	if navigation.GetAnchorage() != nil {
+		anchorageID = &navigation.Anchorage.Id
+	}
+	if navigation.GetChannel() != nil {
+		channelID = &navigation.Channel.Id
+	}
+	if navigation.GetBerth() != nil {
+		berthID = &navigation.Berth.Id
+	}
+	var ownerCompanyID *int64
+	if info.GetOwnerCompany() != nil {
+		ownerCompanyID = &info.OwnerCompany.Id
 	}
 
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
@@ -55,19 +70,19 @@ func (handler *VesselHandler) UpdateVessel(ctx context.Context, request *vesselv
 			Callsign:             info.Callsign,
 			Dwt:                  If(slices.Contains(updatePaths, "dwt"), &info.Dwt, nil),
 			OwnerCompanyDoUpdate: slices.Contains(updatePaths, "owner_company.id"),
-			OwnerCompanyID:       &info.OwnerCompany.Id,
+			OwnerCompanyID:       ownerCompanyID,
 		}); err != nil {
 			return nil, err
 		}
 
 		if err := queries.UpdateVesselNavigationStatus(ctx, &models.UpdateVesselNavigationStatusParams{
 			VesselID:           info.Id,
-			CoordinateDoUpdate: slices.Contains(updatePaths, "navigation.coordinate"),
+			CoordinateDoUpdate: slices.Contains(updatePaths, "navigation.geometry"),
 			Coordinate:         If(coordinate != nil, *coordinate, geom.MultiPolygon{}),
-			Status:             If(slices.Contains(updatePaths, "navigation.status"), new(mappersql.MapToVesselNavigationStatus(info.Navigation.Status)), nil),
-			AnchorageID:        If(slices.Contains(updatePaths, "navigation.anchorage.id"), &info.Navigation.Anchorage.Id, nil),
-			ChannelID:          If(slices.Contains(updatePaths, "navigation.channel.id"), &info.Navigation.Channel.Id, nil),
-			BerthID:            If(slices.Contains(updatePaths, "navigation.berth.id"), &info.Navigation.Berth.Id, nil),
+			Status:             If(slices.Contains(updatePaths, "navigation.status"), new(mappersql.MapToVesselNavigationStatus(navigation.Status)), nil),
+			AnchorageID:        If(slices.Contains(updatePaths, "navigation.anchorage.id"), anchorageID, nil),
+			ChannelID:          If(slices.Contains(updatePaths, "navigation.channel.id"), channelID, nil),
+			BerthID:            If(slices.Contains(updatePaths, "navigation.berth.id"), berthID, nil),
 		}); err != nil {
 			return nil, err
 		}

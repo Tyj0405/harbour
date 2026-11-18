@@ -23,6 +23,15 @@ func (handler *VesselHandler) CreateVessel(ctx context.Context, request *vesselv
 	}
 
 	info := request.Info
+	navigation := info.GetNavigation()
+	var anchorageID, channelID, berthID *int64
+	if navigation.GetAnchorage() != nil {
+		anchorageID = &navigation.Anchorage.Id
+	} else if navigation.GetChannel() != nil {
+		channelID = &navigation.Channel.Id
+	} else if navigation.GetBerth() != nil {
+		berthID = &navigation.Berth.Id
+	}
 	vesselId, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (int64, error) {
 		queries := models.New(tx)
 
@@ -42,10 +51,10 @@ func (handler *VesselHandler) CreateVessel(ctx context.Context, request *vesselv
 		if err := queries.InsertVesselNavigationStatus(ctx, &models.InsertVesselNavigationStatusParams{
 			VesselID:    vesselId,
 			Coordinate:  geom.MultiPolygon{},
-			Status:      mappersql.MapToVesselNavigationStatus(info.Navigation.Status),
-			AnchorageID: If(info.Navigation.Anchorage != nil, &info.Navigation.Anchorage.Id, nil),
-			ChannelID:   If(info.Navigation.Anchorage != nil, &info.Navigation.Anchorage.Id, nil),
-			BerthID:     If(info.Navigation.Anchorage != nil, &info.Navigation.Anchorage.Id, nil),
+			Status:      mappersql.MapToVesselNavigationStatus(navigation.Status),
+			AnchorageID: anchorageID,
+			ChannelID:   channelID,
+			BerthID:     berthID,
 		}); err != nil {
 			return 0, err
 		}
