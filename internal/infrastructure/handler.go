@@ -19,6 +19,9 @@ import (
 
 	"github.com/anchoranger/harbour/gen/harbour/account/v1/accountv1connect"
 
+	movementhandler "github.com/anchoranger/harbour/internal/application/movement/handlers"
+	shippinghandler "github.com/anchoranger/harbour/internal/application/shipping/handlers"
+
 	"github.com/anchoranger/harbour/internal/notification"
 
 	"github.com/anchoranger/harbour/internal/infrastructure/email"
@@ -110,6 +113,8 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	dashboardv1connect.RegisterDashboardServiceHandler(server, &dashboardv1connect.UnimplementedDashboardServiceHandler{})
 	notificationv1connect.RegisterUserNotificationServiceHandler(server, notificationhandler.NewUserHandler(pool, logger))
 	notificationv1connect.RegisterAdminNotificationServiceHandler(server, notificationhandler.NewAdminHandler(pool, logger))
+	listv1connect.RegisterShippingListServiceHandler(server, shippinghandler.NewListHandler(pool, logger))
+	movementv1connect.RegisterShippingMovementServiceHandler(server, movementhandler.NewMovementHandler(pool, logger))
 	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger, notificationDispatcher))
 	vesselv1connect.RegisterVesselServiceHandler(server, vesselhandler.NewHandler(pool, logger))
 

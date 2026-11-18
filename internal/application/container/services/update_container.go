@@ -16,23 +16,23 @@ func (s *ContainerService) UpdateContainer(ctx context.Context, tenantID int64, 
 		return nil, ErrDuplicateCargo
 	}
 
-	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (struct{}, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		queries := models.New(tx)
 		if info.SizeId != nil {
 			exists, err := queries.ContainerSizeExists(ctx, info.GetSizeId())
 			if err != nil {
-				return struct{}{}, fmt.Errorf("check container size: %w", err)
+				return nil, fmt.Errorf("check container size: %w", err)
 			}
 			if !exists {
-				return struct{}{}, ErrContainerSizeNotFound
+				return nil, ErrContainerSizeNotFound
 			}
 		}
 		cargosExist, err := queries.ContainerCargosExist(ctx, info.GetCargoIds())
 		if err != nil {
-			return struct{}{}, fmt.Errorf("check container cargos: %w", err)
+			return nil, fmt.Errorf("check container cargos: %w", err)
 		}
 		if !cargosExist {
-			return struct{}{}, ErrCargoNotFound
+			return nil, ErrCargoNotFound
 		}
 
 		updatedRows, err := queries.UpdateContainer(ctx, &models.UpdateContainerParams{
@@ -43,22 +43,22 @@ func (s *ContainerService) UpdateContainer(ctx context.Context, tenantID int64, 
 			ContainerID: request.GetId(),
 		})
 		if err != nil {
-			return struct{}{}, fmt.Errorf("update container: %w", err)
+			return nil, fmt.Errorf("update container: %w", err)
 		}
 		if updatedRows == 0 {
-			return struct{}{}, ErrContainerNotFound
+			return nil, ErrContainerNotFound
 		}
 
 		if err := queries.DeleteContainerCargos(ctx, request.GetId()); err != nil {
-			return struct{}{}, fmt.Errorf("replace container cargos: %w", err)
+			return nil, fmt.Errorf("replace container cargos: %w", err)
 		}
 		if err := queries.CreateContainerCargosBatch(ctx, &models.CreateContainerCargosBatchParams{
 			ContainerID: request.GetId(),
 			CargoIds:    info.GetCargoIds(),
 		}); err != nil {
-			return struct{}{}, fmt.Errorf("attach cargos to container: %w", err)
+			return nil, fmt.Errorf("attach cargos to container: %w", err)
 		}
-		return struct{}{}, nil
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err

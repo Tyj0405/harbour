@@ -20,7 +20,7 @@ func (s *ContainerService) ListContainers(ctx context.Context, tenantID int64, r
 		totalPage  uint32
 		results    []*containerv1.CargoContainerSummary
 	)
-	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (struct{}, error) {
+	_, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		queries := models.New(tx)
 		filters := &models.CountContainersParams{
 			SizeIds:     request.GetSizeId(),
@@ -30,7 +30,7 @@ func (s *ContainerService) ListContainers(ctx context.Context, tenantID int64, r
 		var err error
 		totalCount, err = queries.CountContainers(ctx, filters)
 		if err != nil {
-			return struct{}{}, fmt.Errorf("count containers: %w", err)
+			return nil, fmt.Errorf("count containers: %w", err)
 		}
 		if totalCount > 0 {
 			totalPage = uint32((uint64(totalCount) + uint64(pageSize) - 1) / uint64(pageSize))
@@ -45,7 +45,7 @@ func (s *ContainerService) ListContainers(ctx context.Context, tenantID int64, r
 			ResultOffset: int64(uint64(currentPage-1) * uint64(pageSize)),
 		})
 		if err != nil {
-			return struct{}{}, fmt.Errorf("list containers: %w", err)
+			return nil, fmt.Errorf("list containers: %w", err)
 		}
 		containerIDs := make([]int64, 0, len(rows))
 		for _, row := range rows {
@@ -53,7 +53,7 @@ func (s *ContainerService) ListContainers(ctx context.Context, tenantID int64, r
 		}
 		cargoRows, err := queries.ListContainerCargoReferencesBatch(ctx, containerIDs)
 		if err != nil {
-			return struct{}{}, fmt.Errorf("list container cargos: %w", err)
+			return nil, fmt.Errorf("list container cargos: %w", err)
 		}
 		cargosByContainer := make(map[int64][]*typesv1.CargoReference, len(rows))
 		for _, cargo := range cargoRows {
@@ -70,7 +70,7 @@ func (s *ContainerService) ListContainers(ctx context.Context, tenantID int64, r
 				Cargos: cargosByContainer[row.ID],
 			})
 		}
-		return struct{}{}, nil
+		return nil, nil
 	})
 	if err != nil {
 		return nil, err

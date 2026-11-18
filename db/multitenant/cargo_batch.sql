@@ -1,10 +1,3 @@
--- name: AllFilesExist :one
-SELECT NOT EXISTS(
-    SELECT 1
-    FROM unnest(sqlc.arg(file_ids)::bigint[]) requested(file_id)
-    WHERE NOT EXISTS(SELECT 1 FROM files WHERE files.id = requested.file_id)
-);
-
 -- name: CreateContainerCargosBatch :exec
 INSERT INTO container_cargos (container_id, cargo_id)
 SELECT sqlc.arg(container_id)::bigint, cargo_id
