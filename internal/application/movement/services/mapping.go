@@ -7,10 +7,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	shippingmovementv1 "github.com/anchoranger/harbour/gen/harbour/shipping/movement/v1"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func movementTypeFromDatabase(value string) (typesv1.ShippingMovementType, error) {

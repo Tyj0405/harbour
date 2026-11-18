@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"time"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	shippinglistv1 "github.com/anchoranger/harbour/gen/harbour/shipping/list/v1"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type shippingListRelations struct {
