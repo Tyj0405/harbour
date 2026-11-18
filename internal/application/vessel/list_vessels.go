@@ -38,11 +38,6 @@ func (handler *VesselHandler) ListVessels(ctx context.Context, request *vesselv1
 		if err != nil {
 			return nil, err
 		}
-		if total == 0 {
-			totalPage = 0
-			currentPage = 1
-			return []*models.ListVesselsRow{}, nil
-		}
 
 		totalPage = uint32(total-1)/request.Pagination.PageSize + 1
 		currentPage = min(currentPage, totalPage)
