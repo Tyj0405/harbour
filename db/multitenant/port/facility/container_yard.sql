@@ -2,7 +2,7 @@ CREATE TABLE container_yards
 (
     id         bigserial PRIMARY KEY,
     name       text        NOT NULL,
-    area       box2d       NOT NULL,
+    area       geometry,
     wharf_id   bigint      NOT NULL REFERENCES wharfs (id),
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     deleted_at timestamptz

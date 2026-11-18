@@ -3,7 +3,7 @@ CREATE TABLE berths
     id             bigserial PRIMARY KEY,
     name           text        NOT NULL,
     identification text        NOT NULL,
-    area           box2d       NOT NULL,
+    area           geometry,
     maximum_dwt    integer     NOT NULL,
     wharf_id       bigint      NOT NULL REFERENCES wharfs (id),
     created_at     timestamptz NOT NULL DEFAULT current_timestamp,
