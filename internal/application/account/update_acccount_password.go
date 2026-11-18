@@ -53,7 +53,7 @@ func (handler *AccountHandler) UpdateAccountPassword(ctx context.Context, reques
 	}
 
 	access, refresh, err := handler.authManager.Generate(ctx, auth.UserClaims{
-		TenantId:            userContext.UserId,
+		TenantId:            userContext.TenantId,
 		UserId:              userContext.UserId,
 		JwtVersion:          jwtVersion,
 		AuthenticationState: auth.AuthenticationStateFull,
