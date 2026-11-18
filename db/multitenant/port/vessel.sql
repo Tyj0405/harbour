@@ -20,7 +20,7 @@ CREATE TYPE navigation_status AS ENUM ('underway', 'docking', 'anchored', 'moore
 CREATE TABLE vessel_navigation_status
 (
     vessel_id    bigint PRIMARY KEY REFERENCES vessels (id),
-    coordinate   geometry          NOT NULL,
+    coordinate   geometry,
     status       navigation_status NOT NULL,
     anchorage_id bigint REFERENCES anchorages (id),
     channel_id   bigint REFERENCES channels (id),
