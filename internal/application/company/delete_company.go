@@ -1,0 +1,31 @@
+package company
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5"
+	"go.uber.org/zap"
+
+	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	companyv1 "github.com/anchoranger/harbour/gen/harbour/company/v1"
+	"github.com/anchoranger/harbour/internal/application/common"
+	"github.com/anchoranger/harbour/internal/auth"
+	"github.com/anchoranger/harbour/internal/ctx/user"
+)
+
+func (handler *CompanyHandler) DeleteCompany(ctx context.Context, request *companyv1.DeleteCompanyRequest) (*companyv1.DeleteCompanyResponse, error) {
+	userContext, ok := user.FromContext(ctx)
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+		return nil, common.ErrUnauthenticated
+	}
+
+	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
+		return nil, models.New(tx).SoftDeleteCompany(ctx, request.Id)
+	})
+	if err != nil {
+		handler.logger.DebugContext(ctx, "failed to delete company", zap.Error(err), zap.Any("user_context", userContext), zap.Any("request", request))
+		return nil, common.ErrInternal
+	}
+
+	return &companyv1.DeleteCompanyResponse{}, nil
+}
