@@ -9,3 +9,8 @@ func MapMany[I, O any](collection []I, mapper MapFunc[I, O]) []O {
 	}
 	return result
 }
+
+func NilFunc[T any]() T {
+	var ret T
+	return ret
+}

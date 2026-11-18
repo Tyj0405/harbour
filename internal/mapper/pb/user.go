@@ -16,6 +16,9 @@ func MapToUser(item *models.User) *typesv1.User {
 		DisplayName: item.DisplayName,
 		PhoneNumber: item.PhoneNumber,
 		CreatedAt:   timestamppb.New(item.CreatedAt),
-		DeletedAt:   If(item.DeletedAt != nil, timestamppb.New(*item.DeletedAt), nil),
+		DeletedAt: IfFunc(item.DeletedAt != nil,
+			func() *timestamppb.Timestamp { return timestamppb.New(*item.DeletedAt) },
+			func() *timestamppb.Timestamp { return nil },
+		),
 	}
 }

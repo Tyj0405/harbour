@@ -5,6 +5,8 @@ import (
 	"github.com/twpayne/go-geom/encoding/geojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/anchoranger/harbour/internal/mapper"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
@@ -26,26 +28,41 @@ func MapToVessel(vessel *models.Vessel, navigation *models.VesselNavigationStatu
 		Callsign:  vessel.Callsign,
 		Dwt:       vessel.Dwt,
 		CreatedAt: timestamppb.New(vessel.CreatedAt),
-		DeletedAt: If(vessel.DeletedAt != nil, timestamppb.New(*vessel.DeletedAt), nil),
+		DeletedAt: IfFunc(vessel.DeletedAt != nil,
+			func() *timestamppb.Timestamp { return timestamppb.New(*vessel.DeletedAt) },
+			mapper.NilFunc,
+		),
 		Navigation: &typesv1.VesselNavigation{
 			Geometry: First(geojson.Marshal(&navigation.Coordinate)),
 			Status:   MapToVesselNavigationStatus(navigation.Status),
-			Anchorage: If(navigation.AnchorageID != nil, &typesv1.LocationReference{
-				Id:   *navigation.AnchorageID,
-				Name: *extras.AnchorageName,
-			}, nil),
-			Channel: If(navigation.ChannelID != nil, &typesv1.LocationReference{
-				Id:   *navigation.ChannelID,
-				Name: *extras.ChannelName,
-			}, nil),
-			Berth: If(navigation.BerthID != nil, &typesv1.LocationReference{
-				Id:   *navigation.BerthID,
-				Name: *extras.BerthName,
-			}, nil),
+			Anchorage: IfFunc(navigation.AnchorageID != nil,
+				func() *typesv1.LocationReference {
+					return &typesv1.LocationReference{
+						Id:   *navigation.AnchorageID,
+						Name: *extras.AnchorageName,
+					}
+				}, mapper.NilFunc),
+			Channel: IfFunc(navigation.ChannelID != nil,
+				func() *typesv1.LocationReference {
+					return &typesv1.LocationReference{
+						Id:   *navigation.ChannelID,
+						Name: *extras.ChannelName,
+					}
+				}, mapper.NilFunc),
+			Berth: IfFunc(navigation.BerthID != nil,
+				func() *typesv1.LocationReference {
+					return &typesv1.LocationReference{
+						Id:   *navigation.BerthID,
+						Name: *extras.BerthName,
+					}
+				}, mapper.NilFunc),
 		},
-		OwnerCompany: If(vessel.OwnerCompanyID != nil, &typesv1.CompanyReference{
-			Id:   *vessel.OwnerCompanyID,
-			Name: *extras.OwnerCompanyName,
-		}, nil),
+		OwnerCompany: IfFunc(vessel.OwnerCompanyID != nil,
+			func() *typesv1.CompanyReference {
+				return &typesv1.CompanyReference{
+					Id:   *vessel.OwnerCompanyID,
+					Name: *extras.OwnerCompanyName,
+				}
+			}, mapper.NilFunc),
 	}
 }
