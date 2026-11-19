@@ -8,14 +8,14 @@ import (
 )
 
 type UserAuthenticationContext struct {
-	TenantId    int64
-	UserId      int64
+	UserClaims
+
 	Username    string
 	Email       *string
 	DisplayName *string
-	JwtVersion  int32
-	State       AuthenticationState
 	Roles       []RolePolicies
+
+	Original *UserAuthenticationContext
 }
 
 type RolePolicies struct {
@@ -44,19 +44,19 @@ func FromUserAndClaims(claims *UserClaims, view *models.GetUserRoleAndPoliciesRo
 	}
 
 	return &UserAuthenticationContext{
-		TenantId:    claims.TenantId,
-		UserId:      view.ID,
-		Username:    view.Username,
-		Email:       view.Email,
-		DisplayName: view.DisplayName,
-		JwtVersion:  view.JwtVersion,
-		State:       claims.AuthenticationState,
-		Roles:       roles,
+		TenantId:            claims.TenantId,
+		UserId:              view.ID,
+		Username:            view.Username,
+		Email:               view.Email,
+		DisplayName:         view.DisplayName,
+		JwtVersion:          view.JwtVersion,
+		AuthenticationState: claims.AuthenticationState,
+		Roles:               roles,
 	}, nil
 }
 
 func (context *UserAuthenticationContext) IsAuthenticated(state AuthenticationState) bool {
-	return context.State >= state
+	return context.AuthenticationState >= state
 }
 
 // CanAction checks whether the user can consume a resource based on the policy and action.

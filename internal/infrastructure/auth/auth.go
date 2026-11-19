@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	authmodel "github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
@@ -70,10 +72,10 @@ func (manager *AuthManager) Verify(ctx context.Context) (*authmodel.UserClaims, 
 	return &jwtClaims.User, nil
 }
 
-func (manager *AuthManager) VerifyWithDatabase(ctx context.Context) (*authmodel.UserClaims, *authmodel.UserAuthenticationContext, error) {
+func (manager *AuthManager) VerifyWithDatabase(ctx context.Context) (*authmodel.UserAuthenticationContext, error) {
 	userClaims, err := manager.Verify(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	user, err := manager.pool.WithTenantSchema(ctx, userClaims.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetUserRoleAndPoliciesRow, error) {
@@ -84,19 +86,52 @@ func (manager *AuthManager) VerifyWithDatabase(ctx context.Context) (*authmodel.
 	})
 	if err != nil {
 		_ = manager.Logout(ctx, nil)
-		return nil, nil, fmt.Errorf("stale claims context: %v", err)
+		return nil, fmt.Errorf("stale claims context: %v", err)
 	}
 
 	if user.JwtVersion != userClaims.JwtVersion {
 		_ = manager.Logout(ctx, nil)
-		return nil, nil, fmt.Errorf("stale claims version %d to %d (actual)", userClaims.JwtVersion, user.JwtVersion)
+		return nil, fmt.Errorf("stale claims version %d to %d (actual)", userClaims.JwtVersion, user.JwtVersion)
 	}
 
 	userPolicies, err := authmodel.FromUserAndClaims(userClaims, user)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return userClaims, userPolicies, nil
+	return userPolicies, nil
+}
+
+func (manager *AuthManager) Impersonate(ctx context.Context, userContext *authmodel.UserAuthenticationContext, targetId int64) (*authmodel.UserAuthenticationContext, error) {
+	if userContext.IsAuthenticated(authmodel.AuthenticationStateRefresh) {
+		return nil, fmt.Errorf("no authenticated enough to impersonate user")
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_IMPERSONATE_OTHER_USER) {
+		return nil, fmt.Errorf("no permission to impersonate user")
+	}
+
+	user, err := manager.pool.WithTenantSchema(ctx, targetId, func(ctx context.Context, tx pgx.Tx) (*models.GetUserRoleAndPoliciesRow, error) {
+		return models.New(tx).GetUserRoleAndPolicies(ctx, models.GetUserRoleAndPoliciesParams{
+			ID:              targetId,
+			HideSoftDeleted: true,
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	impersonateContext, err := authmodel.FromUserAndClaims(&authmodel.UserClaims{
+		TenantId:            userContext.TenantId,
+		UserId:              targetId,
+		JwtVersion:          0,
+		AuthenticationState: authmodel.AuthenticationStateImpersonate,
+	}, user)
+	if err != nil {
+		return nil, err
+	}
+
+	impersonateContext.Original = userContext
+	return impersonateContext, nil
 }
 
 func (manager *AuthManager) Generate(ctx context.Context, claims authmodel.UserClaims) (AccessToken, RefreshToken, error) {
