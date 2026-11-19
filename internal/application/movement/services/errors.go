@@ -9,6 +9,7 @@ import (
 )
 
 var (
+	ErrMovementVesselMismatch    = errors.New("this movement already uses another vessel; select the same vessel or edit the movement first")
 	ErrShippingListNotFound      = errors.New("shipping list not found")
 	ErrShippingMovementNotFound  = errors.New("shipping movement not found")
 	ErrShippingMovementExists    = errors.New("shipping movement already exists")
@@ -16,7 +17,7 @@ var (
 	ErrShippingItemImageNotFound = errors.New("shipping item image not found")
 	ErrCargoNotInShippingList    = errors.New("one or more cargos do not belong to the shipping list")
 	ErrVesselNotFound            = errors.New("vessel not found")
-	ErrDuplicateCargo            = errors.New("the same cargo was provided more than once")
+	ErrDuplicateCargo            = errors.New("this cargo has already been recorded for this movement")
 	ErrInvalidMovementType       = errors.New("invalid shipping movement type")
 )
 

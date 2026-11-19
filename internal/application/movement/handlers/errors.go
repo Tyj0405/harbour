@@ -18,6 +18,8 @@ func movementServiceError(err error) error {
 		return connect.NewError(connect.CodeNotFound, err.Error())
 	case errors.Is(err, services.ErrShippingMovementExists):
 		return connect.NewError(connect.CodeAlreadyExists, err.Error())
+	case errors.Is(err, services.ErrMovementVesselMismatch):
+		return connect.NewError(connect.CodeFailedPrecondition, err.Error())
 	case errors.Is(err, services.ErrCargoNotInShippingList),
 		errors.Is(err, services.ErrVesselNotFound),
 		errors.Is(err, common.ErrFileNotFound),
