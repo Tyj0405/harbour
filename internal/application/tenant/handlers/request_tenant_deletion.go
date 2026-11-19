@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	v1 "github.com/anchoranger/harbour/gen/harbour/tenant/v1"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/ctx/user"
@@ -19,7 +20,7 @@ func (s *TenantHandler) RequestTenantDeletion(ctx context.Context, _ *v1.Request
 		return nil, common.ErrNeedFullAuthentication
 	}
 
-	if !userContext.CanAction(auth.DeleteTenant) {
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_DELETE_TENANT) {
 		return nil, common.ErrUnauthorized
 	}
 

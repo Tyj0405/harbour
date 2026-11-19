@@ -14,27 +14,32 @@ CREATE TABLE users
 -- name: GetUserById :one
 SELECT *
 FROM users
-WHERE deleted_at IS NULL AND id = $1;
+WHERE deleted_at IS NULL
+  AND id = $1;
 
 -- name: GetUserByUsername :one
 SELECT *
 FROM users
-WHERE deleted_at IS NULL AND username = $1;
+WHERE deleted_at IS NULL
+  AND username = $1;
 
 -- name: GetUserByEmail :one
 SELECT *
 FROM users
-WHERE deleted_at IS NULL AND email = $1;
+WHERE deleted_at IS NULL
+  AND email = $1;
 
 -- name: GetUserByPhoneNumber :one
 SELECT *
 FROM users
-WHERE deleted_at IS NULL AND phone_number = $1;
+WHERE deleted_at IS NULL
+  AND phone_number = $1;
 
 -- name: BumpJwtVersion :one
 UPDATE users
 SET jwt_version = MOD(jwt_version + 1, 100)
-WHERE deleted_at IS NULL AND id = $1
+WHERE deleted_at IS NULL
+  AND id = $1
 RETURNING jwt_version;
 
 -- name: InsertUser :one
@@ -58,8 +63,7 @@ UPDATE users
 SET deleted_at = current_timestamp
 WHERE id = $1;
 
-
-CREATE VIEW active_user_role_policies_view AS
+-- name: GetUserRoleAndPolicies :one
 SELECT u.id,
        u.username,
        u.email,
@@ -70,7 +74,7 @@ SELECT u.id,
        coalesce(json_agg(json_build_object(
                'name', r.name,
                'policies', r.policies
-                         )) FILTER (WHERE r.id IS NOT NULL), '[]')::json "roles" -- Youre stinky
+                         )) FILTER (WHERE r.id IS NOT NULL), '[]')::json "roles"
 FROM users u
          LEFT JOIN user_roles ur ON ur.user_id = u.id
          LEFT JOIN (SELECT r.id,
@@ -82,10 +86,6 @@ FROM users u
                     FROM roles r
                              LEFT JOIN roles_policies rp ON rp.role_id = r.id
                     GROUP BY 1, 2) r ON r.id = ur.role_id
-WHERE deleted_at IS NULL
+WHERE u.id = $1
+  AND u.deleted_at IS NULL -- :if @hide_soft_deleted
 GROUP BY 1, 2, 3, 4, 5, 6, 7;
-
--- name: GetUserRoleAndPolicies :one
-SELECT *
-FROM active_user_role_policies_view
-WHERE id = $1;

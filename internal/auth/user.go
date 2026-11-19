@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
 
 type UserAuthenticationContext struct {
@@ -23,8 +24,8 @@ type RolePolicies struct {
 }
 
 type Policy struct {
-	Resource ResourcePolicy      `json:"resource"`
-	Action   models.PolicyAction `json:"action"`
+	Resource typesv1.ResourcePolicy `json:"resource"`
+	Action   models.PolicyAction    `json:"action"`
 }
 
 type AuthenticationState uint8
@@ -36,7 +37,7 @@ const (
 	AuthenticationStateFull
 )
 
-func FromUserAndClaims(claims *UserClaims, view *models.ActiveUserRolePoliciesView) (*UserAuthenticationContext, error) {
+func FromUserAndClaims(claims *UserClaims, view *models.GetUserRoleAndPoliciesRow) (*UserAuthenticationContext, error) {
 	var roles []RolePolicies
 	if err := json.Unmarshal(view.Roles, &roles); err != nil {
 		return nil, err
@@ -64,7 +65,7 @@ func (context *UserAuthenticationContext) IsAuthenticated(state AuthenticationSt
 // - Checks any deny for explicit deny, and deny
 // - Checks any allow for explicit allow, and allow
 // - Else implicit deny
-func (context *UserAuthenticationContext) CanAction(resourcePolicy ResourcePolicy) bool {
+func (context *UserAuthenticationContext) CanAction(resourcePolicy typesv1.ResourcePolicy) bool {
 	allowed := false
 	for _, role := range context.Roles {
 		for _, policy := range role.Policies {
