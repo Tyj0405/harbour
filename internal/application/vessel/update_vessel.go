@@ -11,6 +11,8 @@ import (
 	"github.com/twpayne/go-geom"
 	"github.com/twpayne/go-geom/encoding/geojson"
 
+	"github.com/anchoranger/harbour/internal/mapper"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	vesselv1 "github.com/anchoranger/harbour/gen/harbour/vessel/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
@@ -54,8 +56,8 @@ func (handler *VesselHandler) UpdateVessel(ctx context.Context, request *vesselv
 			CallsignDoUpdate:     slices.Contains(updatePaths, "callsign"),
 			Callsign:             info.Callsign,
 			Dwt:                  If(slices.Contains(updatePaths, "dwt"), &info.Dwt, nil),
-			OwnerCompanyDoUpdate: slices.Contains(updatePaths, "owner_company.id"),
-			OwnerCompanyID:       &info.OwnerCompany.Id,
+			OwnerCompanyDoUpdate: slices.Contains(updatePaths, "owner_company.id") && info.OwnerCompany != nil,
+			OwnerCompanyID:       IfFunc(info.OwnerCompany != nil, func() *int64 { return &info.OwnerCompany.Id }, mapper.NilFunc),
 		}); err != nil {
 			return nil, err
 		}
@@ -66,9 +68,15 @@ func (handler *VesselHandler) UpdateVessel(ctx context.Context, request *vesselv
 				CoordinateDoUpdate: slices.Contains(updatePaths, "navigation.coordinate"),
 				Coordinate:         coordinate,
 				Status:             If(slices.Contains(updatePaths, "navigation.status"), new(mappersql.MapToVesselNavigationStatus(info.Navigation.Status)), nil),
-				AnchorageID:        If(slices.Contains(updatePaths, "navigation.anchorage.id"), &info.Navigation.Anchorage.Id, nil),
-				ChannelID:          If(slices.Contains(updatePaths, "navigation.channel.id"), &info.Navigation.Channel.Id, nil),
-				BerthID:            If(slices.Contains(updatePaths, "navigation.berth.id"), &info.Navigation.Berth.Id, nil),
+				AnchorageID: IfFunc(slices.Contains(updatePaths, "navigation.anchorage.id") && info.Navigation.Anchorage != nil, func() *int64 {
+					return &info.Navigation.Anchorage.Id
+				}, mapper.NilFunc),
+				ChannelID: IfFunc(slices.Contains(updatePaths, "navigation.channel.id") && info.Navigation.Channel != nil, func() *int64 {
+					return &info.Navigation.Channel.Id
+				}, mapper.NilFunc),
+				BerthID: IfFunc(slices.Contains(updatePaths, "navigation.berth.id") && info.Navigation.Berth != nil, func() *int64 {
+					return &info.Navigation.Berth.Id
+				}, mapper.NilFunc),
 			}); err != nil {
 				return nil, err
 			}
