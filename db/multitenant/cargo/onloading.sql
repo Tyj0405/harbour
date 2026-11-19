@@ -24,9 +24,42 @@ CREATE TABLE onloading_list_item_images
     PRIMARY KEY (onloading_list_item_id, file_id)
 );
 
--- name: CreateOnloadingMovement :exec
+-- name: CreateOnloadingMovement :one
 INSERT INTO onloading_labels (shipping_label_id, vessel_id, remarks, created_at)
-VALUES (sqlc.arg(shipping_label_id), sqlc.arg(vessel_id), sqlc.narg(remarks), CURRENT_TIMESTAMP);
+VALUES (sqlc.arg(shipping_label_id), sqlc.arg(vessel_id), sqlc.narg(remarks), CURRENT_TIMESTAMP)
+-- Lock/reuse the existing header without changing its vessel, remarks or time.
+ON CONFLICT (shipping_label_id) DO UPDATE
+SET shipping_label_id = EXCLUDED.shipping_label_id
+RETURNING vessel_id, deleted_at;
+
+-- name: RestartDeletedOnloadingMovement :exec
+-- Called only after CreateOnloadingMovement has locked the deleted header.
+-- Replace its deleted contents; retain the underlying uploaded files.
+WITH removed_images AS (
+    DELETE FROM onloading_list_item_images image
+    USING onloading_list_items item, onloading_labels label
+    WHERE image.onloading_list_item_id = item.id
+      AND item.onloading_label_id = label.shipping_label_id
+      AND label.shipping_label_id = sqlc.arg(shipping_label_id)
+      AND label.deleted_at IS NOT NULL
+    RETURNING image.onloading_list_item_id
+), removed_items AS (
+    DELETE FROM onloading_list_items item
+    USING onloading_labels label
+    WHERE item.onloading_label_id = label.shipping_label_id
+      AND label.shipping_label_id = sqlc.arg(shipping_label_id)
+      AND label.deleted_at IS NOT NULL
+      AND (SELECT count(*) FROM removed_images) >= 0
+    RETURNING item.id
+)
+UPDATE onloading_labels AS target
+SET vessel_id = sqlc.arg(vessel_id),
+    remarks = sqlc.narg(remarks),
+    created_at = CURRENT_TIMESTAMP,
+    deleted_at = NULL
+WHERE target.shipping_label_id = sqlc.arg(shipping_label_id)
+  AND target.deleted_at IS NOT NULL
+  AND (SELECT count(*) FROM removed_items) >= 0;
 
 -- name: DeleteOnloadingMovement :execrows
 UPDATE onloading_labels
