@@ -11,7 +11,7 @@ import (
 
 func (s *ShippingListHandler) RemoveShippingListItem(ctx context.Context, request *shippinglistv1.RemoveShippingListItemRequest) (*shippinglistv1.RemoveShippingListItemResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 	response, err := s.service.RemoveShippingListItem(ctx, userContext.TenantId, request)

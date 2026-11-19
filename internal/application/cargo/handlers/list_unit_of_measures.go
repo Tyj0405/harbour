@@ -11,7 +11,7 @@ import (
 
 func (s *CargoHandler) ListUnitOfMeasures(ctx context.Context, _ *cargov1.ListUnitOfMeasuresRequest) (*cargov1.ListUnitOfMeasuresResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 	response, err := s.service.ListUnitOfMeasures(ctx, userContext.TenantId)

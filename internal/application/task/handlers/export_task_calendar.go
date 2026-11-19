@@ -11,7 +11,7 @@ import (
 
 func (s *TaskHandler) ExportTaskCalendarICal(ctx context.Context, request *taskv1.ExportTaskCalendarICalRequest) (*taskv1.ExportTaskCalendarICalResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

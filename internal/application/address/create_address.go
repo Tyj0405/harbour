@@ -18,7 +18,7 @@ import (
 
 func (handler *AddressHandler) CreateAddress(ctx context.Context, request *addressv1.CreateAddressRequest) (*addressv1.CreateAddressResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

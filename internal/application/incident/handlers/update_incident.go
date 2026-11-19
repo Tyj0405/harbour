@@ -11,7 +11,7 @@ import (
 
 func (s *IncidentHandler) UpdateIncident(ctx context.Context, request *incidentv1.UpdateIncidentRequest) (*incidentv1.UpdateIncidentResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

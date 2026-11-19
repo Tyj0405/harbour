@@ -22,7 +22,7 @@ import (
 
 func (handler *VesselHandler) CreateVessel(ctx context.Context, request *vesselv1.CreateVesselRequest) (*vesselv1.CreateVesselResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

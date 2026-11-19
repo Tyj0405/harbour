@@ -17,7 +17,7 @@ import (
 
 func (f *FileHandler) ViewFile(ctx context.Context, request *filev1.ViewFileRequest, stream filev1connect.FileServiceViewFileServerStream) error {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return common.ErrUnauthenticated
 	}
 

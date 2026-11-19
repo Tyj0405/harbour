@@ -15,7 +15,7 @@ import (
 
 func (handler *CompanyHandler) DeleteCompany(ctx context.Context, request *companyv1.DeleteCompanyRequest) (*companyv1.DeleteCompanyResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

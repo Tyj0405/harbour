@@ -14,7 +14,7 @@ func (s *AdminNotificationHandler) CreateNotification(
 	request *notificationv1.CreateNotificationRequest,
 ) (*notificationv1.CreateNotificationResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

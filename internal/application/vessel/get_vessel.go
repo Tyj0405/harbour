@@ -17,7 +17,7 @@ import (
 
 func (handler *VesselHandler) GetVessel(ctx context.Context, request *vesselv1.GetVesselRequest) (*vesselv1.GetVesselResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

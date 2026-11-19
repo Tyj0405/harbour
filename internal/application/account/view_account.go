@@ -27,7 +27,7 @@ type userAndLogin struct {
 
 func (handler *AccountHandler) ViewAccount(ctx context.Context, _ *accountv1.ViewAccountRequest) (*accountv1.ViewAccountResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

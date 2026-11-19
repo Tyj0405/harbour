@@ -11,7 +11,7 @@ import (
 
 func (s *TaskHandler) AppendTaskLog(ctx context.Context, request *taskv1.AppendTaskLogRequest) (*taskv1.AppendTaskLogResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

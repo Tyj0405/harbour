@@ -31,6 +31,7 @@ type AuthenticationState uint8
 
 const (
 	AuthenticationStateTwoFactor AuthenticationState = iota
+	AuthenticationStateImpersonate
 	AuthenticationStateRefresh
 	AuthenticationStateFull
 )

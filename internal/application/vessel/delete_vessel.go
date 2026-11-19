@@ -15,7 +15,7 @@ import (
 
 func (handler *VesselHandler) DeleteVessel(ctx context.Context, request *vesselv1.DeleteVesselRequest) (*vesselv1.DeleteVesselResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

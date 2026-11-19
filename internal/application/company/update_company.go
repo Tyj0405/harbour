@@ -18,7 +18,7 @@ import (
 
 func (handler *CompanyHandler) UpdateCompany(ctx context.Context, request *companyv1.UpdateCompanyRequest) (*companyv1.UpdateCompanyResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

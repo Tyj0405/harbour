@@ -12,7 +12,7 @@ import (
 
 func (s *TenantHandler) RequestTenantDeletion(ctx context.Context, _ *v1.RequestTenantDeletionRequest) (*v1.RequestTenantDeletionResponse, error) {
 	var userContext auth.UserAuthenticationContext
-	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if userContext, ok := user.FromContext(ctx); !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 	if !userContext.IsAuthenticated(auth.AuthenticationStateFull) {

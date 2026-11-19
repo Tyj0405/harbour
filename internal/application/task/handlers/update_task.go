@@ -11,7 +11,7 @@ import (
 
 func (s *TaskHandler) UpdateTask(ctx context.Context, request *taskv1.UpdateTaskRequest) (*taskv1.UpdateTaskResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 
