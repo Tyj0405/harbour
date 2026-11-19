@@ -4,17 +4,18 @@ import (
 	"encoding/json"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
 
 type UserAuthenticationContext struct {
-	TenantId    int64
-	UserId      int64
+	UserClaims
+
 	Username    string
 	Email       *string
 	DisplayName *string
-	JwtVersion  int32
-	State       AuthenticationState
 	Roles       []RolePolicies
+
+	Original *UserAuthenticationContext
 }
 
 type RolePolicies struct {
@@ -23,38 +24,39 @@ type RolePolicies struct {
 }
 
 type Policy struct {
-	Resource ResourcePolicy      `json:"resource"`
-	Action   models.PolicyAction `json:"action"`
+	Resource typesv1.ResourcePolicy `json:"resource"`
+	Action   models.PolicyAction    `json:"action"`
 }
 
 type AuthenticationState uint8
 
 const (
 	AuthenticationStateTwoFactor AuthenticationState = iota
+	AuthenticationStateImpersonate
 	AuthenticationStateRefresh
 	AuthenticationStateFull
 )
 
-func FromUserAndClaims(claims *UserClaims, view *models.ActiveUserRolePoliciesView) (*UserAuthenticationContext, error) {
+func FromUserAndClaims(claims *UserClaims, view *models.GetUserRoleAndPoliciesRow) (*UserAuthenticationContext, error) {
 	var roles []RolePolicies
 	if err := json.Unmarshal(view.Roles, &roles); err != nil {
 		return nil, err
 	}
 
 	return &UserAuthenticationContext{
-		TenantId:    claims.TenantId,
-		UserId:      view.ID,
-		Username:    view.Username,
-		Email:       view.Email,
-		DisplayName: view.DisplayName,
-		JwtVersion:  view.JwtVersion,
-		State:       claims.AuthenticationState,
-		Roles:       roles,
+		TenantId:            claims.TenantId,
+		UserId:              view.ID,
+		Username:            view.Username,
+		Email:               view.Email,
+		DisplayName:         view.DisplayName,
+		JwtVersion:          view.JwtVersion,
+		AuthenticationState: claims.AuthenticationState,
+		Roles:               roles,
 	}, nil
 }
 
 func (context *UserAuthenticationContext) IsAuthenticated(state AuthenticationState) bool {
-	return context.State >= state
+	return context.AuthenticationState >= state
 }
 
 // CanAction checks whether the user can consume a resource based on the policy and action.
@@ -63,7 +65,7 @@ func (context *UserAuthenticationContext) IsAuthenticated(state AuthenticationSt
 // - Checks any deny for explicit deny, and deny
 // - Checks any allow for explicit allow, and allow
 // - Else implicit deny
-func (context *UserAuthenticationContext) CanAction(resourcePolicy ResourcePolicy) bool {
+func (context *UserAuthenticationContext) CanAction(resourcePolicy typesv1.ResourcePolicy) bool {
 	allowed := false
 	for _, role := range context.Roles {
 		for _, policy := range role.Policies {

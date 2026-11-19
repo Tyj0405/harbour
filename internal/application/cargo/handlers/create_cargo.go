@@ -11,7 +11,7 @@ import (
 
 func (s *CargoHandler) CreateCargo(ctx context.Context, request *cargov1.CreateCargoRequest) (*cargov1.CreateCargoResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 	response, err := s.service.CreateCargo(ctx, userContext.TenantId, request)

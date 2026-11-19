@@ -20,7 +20,7 @@ import (
 
 func (f *FileHandler) UploadFile(ctx context.Context, stream filev1connect.FileServiceUploadFileServerStream) error {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return common.ErrUnauthenticated
 	}
 

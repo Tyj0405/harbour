@@ -14,7 +14,7 @@ func (s *UserNotificationHandler) MarkNotificationRead(
 	request *notificationv1.MarkNotificationReadRequest,
 ) (*notificationv1.MarkNotificationReadResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

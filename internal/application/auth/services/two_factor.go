@@ -103,7 +103,7 @@ func (s *AuthService) GetTwoFactorMethods(ctx context.Context, tenantId, userID 
 		smsInfo = append(smsInfo, &typesv1.SmsTwoFactorInfo{PhoneNumber: *phoneNumber})
 	}
 
-	if emailAddress := authMethods.Email; authMethods.SmsCode > 0 && emailAddress != nil {
+	if emailAddress := authMethods.Email; authMethods.EmailCode > 0 && emailAddress != nil {
 		emailInfo = append(emailInfo, &typesv1.EmailTwoFactorInfo{Email: *emailAddress})
 	}
 

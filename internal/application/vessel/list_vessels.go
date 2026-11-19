@@ -19,7 +19,7 @@ import (
 
 func (handler *VesselHandler) ListVessels(ctx context.Context, request *vesselv1.ListVesselsRequest) (*vesselv1.ListVesselsResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

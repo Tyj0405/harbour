@@ -11,7 +11,7 @@ import (
 
 func (s *ShippingListHandler) CreateShippingList(ctx context.Context, request *shippinglistv1.CreateShippingListRequest) (*shippinglistv1.CreateShippingListResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 	response, err := s.service.CreateShippingList(ctx, userContext.TenantId, request)

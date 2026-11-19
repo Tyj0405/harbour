@@ -13,7 +13,7 @@ CREATE TYPE policy_action AS ENUM ('allow', 'deny');
 CREATE TABLE roles_policies
 (
     role_id    bigint        NOT NULL REFERENCES roles (id),
-    resource   varchar(50)   NOT NULL,
+    resource   bigint        NOT NULL,
     action     policy_action NOT NULL,
     created_by bigint        NOT NULL REFERENCES users (id),
     created_at timestamptz   NOT NULL DEFAULT current_timestamp,

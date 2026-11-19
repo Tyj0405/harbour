@@ -11,7 +11,7 @@ import (
 
 func (s *ContainerHandler) GetContainer(ctx context.Context, request *containerv1.GetContainerRequest) (*containerv1.GetContainerResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 	response, err := s.service.GetContainer(ctx, userContext.TenantId, request)

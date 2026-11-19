@@ -14,7 +14,7 @@ func (s *AdminNotificationHandler) ListNotificationRecipientRoles(
 	_ *notificationv1.ListNotificationRecipientRolesRequest,
 ) (*notificationv1.ListNotificationRecipientRolesResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

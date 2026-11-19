@@ -14,7 +14,7 @@ func (s *UserNotificationHandler) ListMyNotifications(
 	request *notificationv1.ListMyNotificationsRequest,
 ) (*notificationv1.ListMyNotificationsResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 

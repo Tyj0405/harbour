@@ -20,7 +20,7 @@ import (
 
 func (handler *CompanyHandler) CreateCompany(ctx context.Context, request *companyv1.CreateCompanyRequest) (*companyv1.CreateCompanyResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 
