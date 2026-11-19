@@ -24,4 +24,5 @@ services:
     volumes:
       - ./var/mailpit:/data
     ports:
+      - "1025:1025/tcp"
       - "8025:8025/tcp"

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"html/template"
 	"math/big"
+	"os"
+	"path/filepath"
 
 	"github.com/anchoranger/harbour/internal/infrastructure/email"
 	"github.com/anchoranger/harbour/internal/models"
@@ -20,8 +22,10 @@ func GenerateSixDigitCode() (string, error) {
 }
 
 func SendOneTimeCodeEmail(emailClient email.EmailClient, emailAddress string, ctx models.OneTimeCodeEmailContext) error {
-	tmplFile := "template/one_time_code.html.tmpl"
-	tmpl, err := template.New(tmplFile).ParseFiles(tmplFile)
+	dir, _ := os.Getwd()
+
+	tmplFile := "one_time_code.html.tmpl"
+	tmpl, err := template.New(tmplFile).ParseFiles(filepath.Join(dir, "template", tmplFile))
 	if err != nil {
 		return err
 	}

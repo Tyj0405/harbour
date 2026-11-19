@@ -150,7 +150,7 @@ func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int6
 			return nil, ErrAuthenticationFailed
 		}
 
-		has, err := queries.UseOneTimeCode(ctx, &models.UseOneTimeCodeParams{UserID: user.ID, Code: code, ExpireAt: time.Now()})
+		has, err := queries.UseOneTimeCode(ctx, &models.UseOneTimeCodeParams{UserID: user.ID, Code: code, ExpireAt: time.Now().In(time.UTC)})
 		if err != nil {
 			return nil, err
 		}
@@ -194,7 +194,7 @@ func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId in
 			return nil, ErrAuthenticationFailed
 		}
 
-		has, err := queries.UseOneTimeCode(ctx, &models.UseOneTimeCodeParams{UserID: user.ID, Code: code, ExpireAt: time.Now()})
+		has, err := queries.UseOneTimeCode(ctx, &models.UseOneTimeCodeParams{UserID: user.ID, Code: code, ExpireAt: time.Now().In(time.UTC)})
 		if err != nil {
 			return nil, err
 		}

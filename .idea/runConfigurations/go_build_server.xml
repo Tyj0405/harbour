@@ -27,7 +27,7 @@
       <env name="SMTP_HEADERS" value="X-PM-Message-Stream: outbound" />
       <env name="SMTP_HOST" value="localhost" />
       <env name="SMTP_PASSWORD" value="" />
-      <env name="SMTP_PORT" value="8025" />
+      <env name="SMTP_PORT" value="1025" />
       <env name="SMTP_USERNAME" value="" />
       <env name="TIMEZONE" value="Asia/Kuala_Lumpur" />
     </envs>
