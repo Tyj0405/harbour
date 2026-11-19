@@ -124,5 +124,5 @@ SET used = true
 WHERE NOT used
   AND user_id = $1
   AND code = $2
-  AND expire_at < $3;
+  AND expire_at > $3;
 

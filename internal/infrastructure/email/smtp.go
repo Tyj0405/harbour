@@ -3,6 +3,7 @@ package email
 import (
 	"fmt"
 
+	"github.com/icza/gox/slicesx"
 	gomail "gopkg.in/mail.v2"
 )
 
@@ -23,14 +24,9 @@ func NewClient(host string, port uint16, username, password string, sender Addre
 func (client *SmtpClient) SendMail(recipients []Address, subject, mimetype, content string) error {
 	sender := client.Sender
 
-	recipientStrings := make([]string, len(recipients))
-	for i, recipient := range recipients {
-		recipientStrings[i] = recipient.ToString()
-	}
-
 	message := gomail.NewMessage()
 	message.SetHeader("From", fmt.Sprintf("\"%s\" <%s>", sender.Name, sender.Email))
-	message.SetHeader("To", recipientStrings...)
+	message.SetHeader("To", slicesx.Props(recipients, func(v Address) string { return v.ToString() })...)
 	message.SetHeader("Subject", subject)
 	for key, val := range client.headers {
 		message.SetHeader(key, val)
