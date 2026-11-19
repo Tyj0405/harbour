@@ -13,7 +13,7 @@ var BasicAuthenticationMode = "basic"
 
 type SmtpConfig struct {
 	Host               string                 `envconfig:"HOST"`
-	Port               uint16                 `envconfig:"POST"`
+	Port               uint16                 `envconfig:"PORT"`
 	FromName           string                 `envconfig:"FROM_NAME"`
 	FromMail           string                 `envconfig:"FROM_MAIL"`
 	AuthenticationMode SmtpAuthenticationMode `envconfig:"AUTHENTICATION_MODE" default:"basic"`
