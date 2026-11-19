@@ -1,4 +1,4 @@
-package tenanthandler
+package tenant
 
 import (
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
