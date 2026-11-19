@@ -112,4 +112,4 @@ SET coordinate = CASE WHEN @coordinate_do_update::boolean
     anchorage_id = @anchorage_id,
     channel_id = @channel_id,
     berth_id = @berth_id
-WHERE vessel_id = $1 AND deleted_at IS NULL;
+WHERE vessel_id = $1;
