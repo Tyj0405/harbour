@@ -13,6 +13,8 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
+	tenanthandler "github.com/anchoranger/harbour/internal/application/tenant"
+
 	"github.com/anchoranger/harbour/gen/harbour/address/v1/addressv1connect"
 	addresshandler "github.com/anchoranger/harbour/internal/application/address"
 
@@ -40,6 +42,7 @@ import (
 	"github.com/anchoranger/harbour/gen/harbour/incident/v1/incidentv1connect"
 	cargohandler "github.com/anchoranger/harbour/internal/application/cargo/handlers"
 
+	"github.com/anchoranger/harbour/gen/harbour/auth/v1/authv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/cargo/v1/cargov1connect"
 	"github.com/anchoranger/harbour/gen/harbour/container/v1/containerv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/dashboard/v1/dashboardv1connect"
@@ -48,14 +51,11 @@ import (
 	"github.com/anchoranger/harbour/gen/harbour/shipping/movement/v1/movementv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/task/v1/taskv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/tenant/v1/tenantv1connect"
+	authhandler "github.com/anchoranger/harbour/internal/application/auth/handlers"
 	containerhandler "github.com/anchoranger/harbour/internal/application/container/handlers"
 	incidenthandler "github.com/anchoranger/harbour/internal/application/incident/handlers"
 	notificationhandler "github.com/anchoranger/harbour/internal/application/notification/handlers"
 	taskhandler "github.com/anchoranger/harbour/internal/application/task/handlers"
-	tenanthandler "github.com/anchoranger/harbour/internal/application/tenant/handlers"
-
-	"github.com/anchoranger/harbour/gen/harbour/auth/v1/authv1connect"
-	authhandler "github.com/anchoranger/harbour/internal/application/auth/handlers"
 	"github.com/anchoranger/harbour/internal/env"
 	"github.com/anchoranger/harbour/internal/infrastructure/auth"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
