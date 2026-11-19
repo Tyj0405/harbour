@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/anchoranger/harbour/internal/mapper"
+
 	mapperpb "github.com/anchoranger/harbour/internal/mapper/pb"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
@@ -53,7 +55,9 @@ func (handler *AccountHandler) ViewAccount(ctx context.Context, _ *accountv1.Vie
 	}
 
 	return &accountv1.ViewAccountResponse{
-		Info:         mapperpb.MapToUser(result.user),
-		LastLoggedIn: If(len(result.login) > 0, timestamppb.New(result.login[0].CreatedAt), nil),
+		Info: mapperpb.MapToUser(result.user),
+		LastLoggedIn: IfFunc(len(result.login) > 0, func() *timestamppb.Timestamp {
+			return timestamppb.New(result.login[0].CreatedAt)
+		}, mapper.NilFunc),
 	}, nil
 }
