@@ -19,6 +19,7 @@ require (
 	github.com/pressly/goose/v3 v3.29.0
 	github.com/redis/go-redis/v9 v9.23.0
 	github.com/twpayne/go-geom v1.7.0
+	github.com/twpayne/pgx-geom v1.0.0
 	github.com/uptrace/opentelemetry-go-extra/otelzap v0.4.0
 	github.com/urfave/cli/v3 v3.14.0
 	go.uber.org/zap v1.28.0

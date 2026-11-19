@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	pgxgeom "github.com/twpayne/pgx-geom"
 
 	"github.com/anchoranger/harbour/internal/env"
 	"github.com/anchoranger/harbour/internal/infrastructure/database/migrate"
@@ -103,6 +104,12 @@ func (p *Pool) WithSchema[K any](
 
 func (p *Pool) WithTenantSchema[K any](ctx context.Context, tenantId int64, fn func(ctx context.Context, tx pgx.Tx) (K, error)) (K, error) {
 	return p.WithSchema(ctx, migrate.ConvertTenantIdToSchemaName(tenantId), fn, func(ctx context.Context, conn *pgx.Conn) error {
+		// Resolve PostGIS types after the tenant search_path is set.
+		if _, registered := conn.TypeMap().TypeForName("geometry"); !registered {
+			if err := pgxgeom.Register(ctx, conn); err != nil {
+				return fmt.Errorf("register PostGIS types: %w", err)
+			}
+		}
 		return registerCustomTypes(conn, []string{
 			"incident_status",
 			"navigation_status",
