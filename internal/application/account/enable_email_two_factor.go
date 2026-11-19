@@ -30,7 +30,7 @@ func (handler *AccountHandler) EnableEmailTwoFactor(ctx context.Context, request
 		n, err := queries.UseOneTimeCode(ctx, &models.UseOneTimeCodeParams{
 			UserID:   userContext.UserId,
 			Code:     request.Code,
-			ExpireAt: time.Now(),
+			ExpireAt: time.Now().In(time.UTC),
 		})
 		if err != nil {
 			return 0, err
