@@ -13,6 +13,11 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 
+	"github.com/anchoranger/harbour/gen/harbour/role/v1/rolev1connect"
+	"github.com/anchoranger/harbour/gen/harbour/user/v1/userv1connect"
+	rolehandler "github.com/anchoranger/harbour/internal/application/role"
+	userhandler "github.com/anchoranger/harbour/internal/application/user"
+
 	tenanthandler "github.com/anchoranger/harbour/internal/application/tenant"
 
 	"github.com/anchoranger/harbour/gen/harbour/address/v1/addressv1connect"
@@ -125,6 +130,8 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	vesselv1connect.RegisterVesselServiceHandler(server, vesselhandler.NewHandler(pool, logger))
 	companyv1connect.RegisterCompanyServiceHandler(server, companyhandler.NewHandler(pool, logger))
 	addressv1connect.RegisterAddressServiceHandler(server, addresshandler.NewHandler(pool, logger))
+	rolev1connect.RegisterRoleServiceHandler(server, rolehandler.NewHandler(pool, logger))
+	userv1connect.RegisterUserServiceHandler(server, userhandler.NewHandler(pool, logger))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)

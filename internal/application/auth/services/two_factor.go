@@ -25,7 +25,10 @@ func (s *AuthService) SendSmsCode(ctx context.Context, tenantId int64, phoneNumb
 	_, err = s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
-		user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
+		user, err := queries.GetUserByPhoneNumber(ctx, models.GetUserByPhoneNumberParams{
+			PhoneNumber:     &phoneNumber,
+			HideSoftDeleted: true,
+		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
 		}
@@ -54,7 +57,10 @@ func (s *AuthService) SendEmailCode(ctx context.Context, tenantId int64, emailAd
 	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
-		user, err := queries.GetUserByEmail(ctx, &emailAddress)
+		user, err := queries.GetUserByEmail(ctx, models.GetUserByEmailParams{
+			Email:           &emailAddress,
+			HideSoftDeleted: true,
+		})
 		if err != nil {
 			return nil, err
 		}
