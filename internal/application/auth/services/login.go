@@ -34,10 +34,16 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 	user, err := s.pool.WithTenantSchema(ctx, tenant.ID, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
-		user, err := queries.GetUserByUsername(ctx, username)
+		user, err := queries.GetUserByUsername(ctx, models.GetUserByUsernameParams{
+			Username:        username,
+			HideSoftDeleted: true,
+		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				user, err = queries.GetUserByEmail(ctx, &username)
+				user, err = queries.GetUserByEmail(ctx, models.GetUserByEmailParams{
+					Email:           &username,
+					HideSoftDeleted: true,
+				})
 			} else {
 				return nil, err
 			}
@@ -105,7 +111,10 @@ func (s *AuthService) AuthenticateWithUsernamePassword(ctx context.Context, tena
 
 func (s *AuthService) LoginWithIdPassword(ctx context.Context, tenantId, userId int64, password string) (*auth.UserClaims, error) {
 	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
-		return models.New(tx).GetUserById(ctx, userId)
+		return models.New(tx).GetUserById(ctx, models.GetUserByIdParams{
+			ID:              userId,
+			HideSoftDeleted: true,
+		})
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrAuthenticationFailed
@@ -131,7 +140,10 @@ func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int6
 	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
 
-		user, err := queries.GetUserByPhoneNumber(ctx, &phoneNumber)
+		user, err := queries.GetUserByPhoneNumber(ctx, models.GetUserByPhoneNumberParams{
+			PhoneNumber:     &phoneNumber,
+			HideSoftDeleted: true,
+		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil, ErrAuthenticationFailed
@@ -175,7 +187,10 @@ func (s *AuthService) AuthenticateWithSmsCode(ctx context.Context, tenantId int6
 func (s *AuthService) AuthenticateWithEmailCode(ctx context.Context, tenantId int64, email, code string) (*auth.UserClaims, error) {
 	user, err := s.pool.WithTenantSchema(ctx, tenantId, func(ctx context.Context, tx pgx.Tx) (*models.User, error) {
 		queries := models.New(tx)
-		user, err := queries.GetUserByEmail(ctx, &email)
+		user, err := queries.GetUserByEmail(ctx, models.GetUserByEmailParams{
+			Email:           &email,
+			HideSoftDeleted: true,
+		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil, ErrAuthenticationFailed
@@ -233,7 +248,10 @@ func (s *AuthService) AuthenticateWithAuthenticatorApp(ctx context.Context, tena
 			return nil, ErrAuthenticationFailed
 		}
 
-		user, _ := queries.GetUserById(ctx, userId)
+		user, _ := queries.GetUserById(ctx, models.GetUserByIdParams{
+			ID:              userId,
+			HideSoftDeleted: true,
+		})
 		return user, nil
 	})
 	if err != nil {
@@ -260,7 +278,10 @@ func (s *AuthService) AuthenticateWithSingleUseCode(ctx context.Context, tenantI
 			return nil, ErrAuthenticationFailed
 		}
 
-		user, _ := queries.GetUserById(ctx, userId)
+		user, _ := queries.GetUserById(ctx, models.GetUserByIdParams{
+			ID:              userId,
+			HideSoftDeleted: true,
+		})
 		return user, nil
 	})
 	if err != nil {

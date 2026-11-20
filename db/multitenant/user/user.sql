@@ -11,29 +11,40 @@ CREATE TABLE users
     deleted_at      timestamptz
 );
 
+-- name: CountUser :one
+SELECT COUNT(*)
+FROM users
+WHERE TRUE
+  AND deleted_at IS NULL -- :if @hide_soft_deleted
+;
+
 -- name: GetUserById :one
 SELECT *
 FROM users
-WHERE deleted_at IS NULL
-  AND id = $1;
+WHERE id = $1
+  AND deleted_at IS NULL -- :if @hide_soft_deleted
+;
 
 -- name: GetUserByUsername :one
 SELECT *
 FROM users
-WHERE deleted_at IS NULL
-  AND username = $1;
+WHERE username = $1
+  AND deleted_at IS NULL -- :if @hide_soft_deleted
+;
 
 -- name: GetUserByEmail :one
 SELECT *
 FROM users
-WHERE deleted_at IS NULL
-  AND email = $1;
+WHERE email = $1
+  AND deleted_at IS NULL -- :if @hide_soft_deleted
+;
 
 -- name: GetUserByPhoneNumber :one
 SELECT *
 FROM users
-WHERE deleted_at IS NULL
-  AND phone_number = $1;
+WHERE phone_number = $1
+  AND deleted_at IS NULL -- :if @hide_soft_deleted
+;
 
 -- name: BumpJwtVersion :one
 UPDATE users
@@ -42,6 +53,15 @@ WHERE deleted_at IS NULL
   AND id = $1
 RETURNING jwt_version;
 
+-- name: ListUsers :many
+SELECT *
+FROM users
+WHERE TRUE
+  AND deleted_at IS NULL                                                               -- :if @hide_soft_deleted
+  AND (username LIKE '%' || @query || '%' OR display_name LIKE '%' || @query || '%')   -- :if @query
+  AND id IN (SELECT user_id FROM user_roles WHERE role_id = ANY (@role_ids::bigint[])) -- :if @role_ids
+OFFSET sqlc.arg('offset') LIMIT sqlc.arg('limit');
+
 -- name: InsertUser :one
 INSERT INTO users (username, email, display_name, phone_number, hashed_password)
 VALUES ($1, $2, $3, $4, $5)
@@ -49,13 +69,12 @@ RETURNING id;
 
 -- name: UpdateUser :exec
 UPDATE users
-SET username = coalesce(sqlc.narg('username'), username),
-    email = coalesce(sqlc.narg('email'), email),
-    display_name = CASE WHEN @display_name_do_update::boolean
-        THEN sqlc.narg('display_name') ELSE display_name END,
-    phone_number = CASE WHEN @phone_number_do_update::boolean
-        THEN sqlc.narg('phone_number') ELSE phone_number END,
-    hashed_password = coalesce(sqlc.narg('hashed_password'), hashed_password)
+SET id              = id
+  , username        = @username        -- :if @username
+  , email           = @email           -- :if @email
+  , display_name    = @display_name    -- :if @display_name_do_update
+  , phone_number    = @phone_number    -- :if @phone_number_do_update
+  , hashed_password = @hashed_password -- :if @hashed_password
 WHERE id = $1;
 
 -- name: SoftDeleteUser :exec

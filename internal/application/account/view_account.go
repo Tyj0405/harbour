@@ -34,7 +34,10 @@ func (handler *AccountHandler) ViewAccount(ctx context.Context, _ *accountv1.Vie
 	result, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*userAndLogin, error) {
 		queries := models.New(tx)
 
-		userInfo, err := queries.GetUserById(ctx, userContext.UserId)
+		userInfo, err := queries.GetUserById(ctx, models.GetUserByIdParams{
+			ID:              userContext.UserId,
+			HideSoftDeleted: false,
+		})
 		if err != nil {
 			return nil, err
 		}

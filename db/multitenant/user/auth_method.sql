@@ -14,6 +14,23 @@ FROM users u
 WHERE u.id = $1
 GROUP BY 1, 2, 3;
 
+-- name: ListUser2FAMethods :many
+SELECT u.id,
+       u.email,
+       u.phone_number,
+       COUNT(sc.id) AS sms_code,
+       COUNT(ec.id) AS email_code,
+       COUNT(ap.id) AS authenticator_app,
+       COUNT(bc.id) AS backup_code
+FROM users u
+         LEFT JOIN sms_codes sc ON u.id = sc.user_id
+         LEFT JOIN email_codes ec ON u.id = ec.user_id
+         LEFT JOIN authenticator_apps ap ON u.id = ap.user_id
+         LEFT JOIN backup_codes bc ON u.id = bc.user_id
+WHERE u.id = ANY(@user_ids::bigint[])
+  AND u.deleted_at IS NULL  -- :if @hide_soft_deleted
+GROUP BY 1, 2, 3;
+
 CREATE TABLE sms_codes
 (
     id         bigserial PRIMARY KEY,
