@@ -4,6 +4,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/anchoranger/harbour/gen/harbour/report/v1/reportv1connect"
+	reporthandler "github.com/anchoranger/harbour/internal/application/report"
+
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"connectrpc.com/grpchealth/v2"
@@ -46,6 +49,7 @@ import (
 
 	"github.com/anchoranger/harbour/gen/harbour/incident/v1/incidentv1connect"
 	cargohandler "github.com/anchoranger/harbour/internal/application/cargo/handlers"
+	dashboardhandler "github.com/anchoranger/harbour/internal/application/dashboard"
 
 	"github.com/anchoranger/harbour/gen/harbour/auth/v1/authv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/cargo/v1/cargov1connect"
@@ -69,6 +73,7 @@ import (
 
 func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger, global env.GlobalConfig) http.Handler {
 	checker := grpchealth.NewStaticChecker(
+		reportv1connect.ReportServiceName,
 		authv1connect.AuthServiceName,
 		incidentv1connect.IncidentServiceName,
 		tenantv1connect.TenantServiceName,
@@ -113,6 +118,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 		grpcreflect.Register(server)
 	}
 	grpchealth.Register(server, checker)
+	reportv1connect.RegisterReportServiceHandler(server, reporthandler.NewHandler(pool, logger))
 	incidentv1connect.RegisterIncidentServiceHandler(server, incidenthandler.NewHandler(pool, logger, notificationDispatcher))
 	accountv1connect.RegisterAccountServiceHandler(server, accounthandler.NewHandler(pool, logger, emailClient, authManager))
 	authv1connect.RegisterAuthServiceHandler(server, authhandler.NewHandler(pool, logger, authManager, emailClient, redisRateLimiter))
@@ -120,7 +126,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	filev1connect.RegisterFileServiceHandler(server, filehandler.NewHandler(pool, logger, filestore))
 	cargov1connect.RegisterCargoServiceHandler(server, cargohandler.NewHandler(pool, logger))
 	containerv1connect.RegisterContainerServiceHandler(server, containerhandler.NewHandler(pool, logger))
-	dashboardv1connect.RegisterUserDashboardServiceHandler(server, &dashboardv1connect.UnimplementedUserDashboardServiceHandler{})
+	dashboardv1connect.RegisterUserDashboardServiceHandler(server, dashboardhandler.NewHandler(pool, logger))
 	dashboardv1connect.RegisterDashboardServiceHandler(server, &dashboardv1connect.UnimplementedDashboardServiceHandler{})
 	notificationv1connect.RegisterUserNotificationServiceHandler(server, notificationhandler.NewUserHandler(pool, logger))
 	notificationv1connect.RegisterAdminNotificationServiceHandler(server, notificationhandler.NewAdminHandler(pool, logger))
