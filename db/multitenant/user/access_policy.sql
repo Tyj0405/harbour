@@ -29,7 +29,7 @@ CREATE TABLE user_roles
 
 -- name: CountRole :one
 SELECT COUNT(*)
-FROM roles
+FROM roles r
 WHERE TRUE
   AND r.deleted_at IS NULL -- :if @hide_soft_deleted
 ;
@@ -67,7 +67,7 @@ WHERE rp.role_id = ANY (@role_ids::bigint[]);
 -- name: ListUserRolesByIds :many
 SELECT *
 FROM user_roles
-WHERE id = ANY (@user_ids::bigint[]);
+WHERE user_id = ANY (@user_ids::bigint[]);
 
 -- name: InsertRole :one
 INSERT INTO roles (name, remarks, created_by)
