@@ -3,15 +3,16 @@ package report
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
+	"go.uber.org/zap"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	reportv1 "github.com/anchoranger/harbour/gen/harbour/report/v1"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/ctx/user"
-	"github.com/jackc/pgx/v5"
-	"go.uber.org/zap"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func (h *Handler) GenerateOperationalReport(ctx context.Context, request *reportv1.GenerateOperationalReportRequest) (*reportv1.GenerateOperationalReportResponse, error) {

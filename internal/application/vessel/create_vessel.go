@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	connect "connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2"
 	. "github.com/icza/gox/gox"
 	"github.com/jackc/pgx/v5"
 	"github.com/twpayne/go-geom"

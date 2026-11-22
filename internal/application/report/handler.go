@@ -1,9 +1,10 @@
 package report
 
 import (
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+
 	"github.com/anchoranger/harbour/gen/harbour/report/v1/reportv1connect"
 	"github.com/anchoranger/harbour/internal/infrastructure/database"
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 type Handler struct {
