@@ -11,7 +11,7 @@ import (
 
 func (s *ShippingMovementHandler) RemoveShippingMovement(ctx context.Context, request *shippingmovementv1.RemoveShippingMovementRequest) (*shippingmovementv1.RemoveShippingMovementResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 	response, err := s.service.RemoveShippingMovement(ctx, userContext.TenantId, request)
