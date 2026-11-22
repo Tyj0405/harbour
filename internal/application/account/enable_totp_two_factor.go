@@ -24,7 +24,7 @@ func (handler *AccountHandler) EnableTotpTwoFactor(ctx context.Context, request 
 		return nil, common.ErrNeedFullAuthentication
 	}
 
-	if totp.Validate(request.Code, request.Secret) {
+	if !totp.Validate(request.Code, request.Secret) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "totp code is invalid.")
 	}
 

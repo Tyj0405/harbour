@@ -11,7 +11,7 @@ import (
 
 func (s *ShippingMovementHandler) ListShippingMovementVessels(ctx context.Context, _ *shippingmovementv1.ListShippingMovementVesselsRequest) (*shippingmovementv1.ListShippingMovementVesselsResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 	response, err := s.service.ListShippingMovementVessels(ctx, userContext.TenantId)

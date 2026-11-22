@@ -11,7 +11,7 @@ import (
 
 func (s *ShippingMovementHandler) ProgressShippingMovement(ctx context.Context, request *shippingmovementv1.ProgressShippingMovementRequest) (*shippingmovementv1.ProgressShippingMovementResponse, error) {
 	userContext, ok := user.FromContext(ctx)
-	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
+	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
 	response, err := s.service.ProgressShippingMovement(ctx, userContext.TenantId, request)
