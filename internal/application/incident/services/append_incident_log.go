@@ -21,7 +21,7 @@ func (s *IncidentService) AppendIncidentLog(ctx context.Context, tenantID, userI
 	createdID, err := s.pool.WithTenantSchema(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) (int64, error) {
 		queries := models.New(tx)
 
-		incident, err := queries.GetIncidentSummary(ctx, request.GetId())
+		incident, err := queries.GetIncidentForUpdate(ctx, request.GetId())
 		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, ErrIncidentNotFound
 		} else if err != nil {
