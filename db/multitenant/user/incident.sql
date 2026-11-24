@@ -291,5 +291,4 @@ DELETE FROM incident_logs WHERE id = $1;
 
 -- name: CreateIncidentLogImages :exec
 INSERT INTO incident_log_images (incident_log_id, file_id, remarks)
-SELECT sqlc.arg(log_id)::bigint, image.file_id, image.remarks
-FROM jsonb_to_recordset(sqlc.arg(images)::jsonb) AS image(file_id bigint, remarks text);
+SELECT @log_id::bigint, unnest(@file_ids::bigint[]), unnest(@remarks::text[]);
