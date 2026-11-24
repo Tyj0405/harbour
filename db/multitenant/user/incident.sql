@@ -35,7 +35,7 @@ CREATE TABLE incident_log_images
 -- name: GetIncidentById :one
 SELECT *
 FROM incidents
-WHERE id = $1;
+WHERE id = $1 AND deleted_at IS NULL;
 
 -- Total records for offset pagination. The latest status is derived from the newest log.
 -- name: CountIncidents :one
@@ -53,7 +53,8 @@ FROM incidents i
     ORDER BY il.created_at DESC, il.id DESC
     LIMIT 1
     ) latest_log ON TRUE
-WHERE (COALESCE(cardinality(sqlc.arg(port_ids)::bigint[]), 0) = 0 OR
+WHERE i.deleted_at IS NULL
+  AND (COALESCE(cardinality(sqlc.arg(port_ids)::bigint[]), 0) = 0 OR
        i.port_id = ANY (sqlc.arg(port_ids)::bigint[]))
   AND (COALESCE(cardinality(sqlc.arg(latest_statuses)::incident_status[]), 0) = 0 OR
        latest_log.status = ANY (sqlc.arg(latest_statuses)::incident_status[]))
@@ -95,7 +96,8 @@ FROM incidents i
     ) latest_log ON TRUE
          LEFT JOIN incident_logs all_logs ON all_logs.incident_id = i.id
          LEFT JOIN incident_log_images ili ON ili.incident_log_id = all_logs.id
-WHERE (COALESCE(cardinality(sqlc.arg(port_ids)::bigint[]), 0) = 0 OR
+WHERE i.deleted_at IS NULL
+  AND (COALESCE(cardinality(sqlc.arg(port_ids)::bigint[]), 0) = 0 OR
        i.port_id = ANY (sqlc.arg(port_ids)::bigint[]))
   AND (COALESCE(cardinality(sqlc.arg(latest_statuses)::incident_status[]), 0) = 0 OR
        latest_log.status = ANY (sqlc.arg(latest_statuses)::incident_status[]))
@@ -135,7 +137,7 @@ FROM incidents i
          LEFT JOIN berths b ON b.id = i.berth_id
          LEFT JOIN wharfs w ON w.id = i.wharf_id
          LEFT JOIN terminals t ON t.id = i.terminal_id
-WHERE i.id = $1;
+WHERE i.id = $1 AND i.deleted_at IS NULL;
 
 -- name: ListIncidentLogs :many
 SELECT il.id,
@@ -235,12 +237,14 @@ VALUES (sqlc.arg(incident_log_id), sqlc.arg(file_id), sqlc.narg(remarks));
 -- Locks and returns the current location fields used to validate and serialize
 -- concurrent incident updates.
 -- name: GetIncidentForUpdate :one
-SELECT port_id,
+SELECT id,
+       created_by,
+       port_id,
        berth_id,
        wharf_id,
        terminal_id
 FROM incidents
-WHERE id = sqlc.arg(incident_id)
+WHERE id = sqlc.arg(incident_id) AND deleted_at IS NULL
 FOR UPDATE;
 
 -- Updates the incident's editable summary and location fields. The service
@@ -256,4 +260,35 @@ SET description = CASE
     berth_id = sqlc.narg(berth_id)::bigint,
     wharf_id = sqlc.narg(wharf_id)::bigint,
     terminal_id = sqlc.narg(terminal_id)::bigint
-WHERE id = sqlc.arg(incident_id)::bigint;
+WHERE id = sqlc.arg(incident_id)::bigint AND deleted_at IS NULL;
+
+-- name: DeleteIncident :execrows
+UPDATE incidents SET deleted_at = current_timestamp
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- Serialize log edits/removals on the parent incident, including last-log checks.
+-- name: GetIncidentLogForUpdate :one
+SELECT il.incident_id
+FROM incident_logs il JOIN incidents i ON i.id = il.incident_id
+WHERE il.id = $1 AND i.deleted_at IS NULL
+FOR UPDATE OF i, il;
+
+-- name: CountIncidentLogs :one
+SELECT count(*) FROM incident_logs WHERE incident_id = $1;
+
+-- name: UpdateIncidentLog :exec
+UPDATE incident_logs
+SET status = CASE WHEN sqlc.arg(update_status)::boolean THEN sqlc.arg(status)::incident_status ELSE status END,
+    description = COALESCE(sqlc.narg(description)::text, description),
+    remarks = CASE WHEN sqlc.arg(update_remarks)::boolean THEN NULLIF(sqlc.arg(remarks)::text, '') ELSE remarks END
+WHERE id = sqlc.arg(log_id);
+
+-- name: RemoveIncidentLogImages :exec
+DELETE FROM incident_log_images WHERE incident_log_id = $1;
+
+-- name: RemoveIncidentLog :exec
+DELETE FROM incident_logs WHERE id = $1;
+
+-- name: CreateIncidentLogImages :exec
+INSERT INTO incident_log_images (incident_log_id, file_id, remarks)
+SELECT @log_id::bigint, unnest(@file_ids::bigint[]), unnest(@remarks::text[]);

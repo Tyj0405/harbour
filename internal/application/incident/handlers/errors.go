@@ -11,7 +11,9 @@ import (
 
 func incidentServiceError(err error) error {
 	switch {
-	case errors.Is(err, services.ErrIncidentNotFound):
+	case errors.Is(err, services.ErrLastIncidentLog):
+		return connect.NewError(connect.CodeFailedPrecondition, err.Error())
+	case errors.Is(err, services.ErrIncidentNotFound), errors.Is(err, services.ErrIncidentLogNotFound):
 		return connect.NewError(connect.CodeNotFound, err.Error())
 	case errors.Is(err, services.ErrInvalidLocation),
 		errors.Is(err, services.ErrInvalidFile),

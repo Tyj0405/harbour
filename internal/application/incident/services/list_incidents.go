@@ -41,7 +41,7 @@ func (s *IncidentService) ListIncidents(ctx context.Context, tenantID int64, req
 			return nil, fmt.Errorf("count incidents: %w", err)
 		}
 
-		totalPage = uint32(totalCount-1)/request.Pagination.PageSize + 1
+		totalPage = uint32(max(totalCount-1, 0))/request.Pagination.PageSize + 1
 		currentPage = min(currentPage, totalPage)
 
 		return queries.ListIncidents(ctx, &models.ListIncidentsParams{
