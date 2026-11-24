@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	incidentv1 "github.com/anchoranger/harbour/gen/harbour/incident/v1"
-	"github.com/jackc/pgx/v5"
 )
 
 func (s *IncidentService) RemoveIncidentLog(ctx context.Context, tenantID int64, request *incidentv1.RemoveIncidentLogRequest) (*incidentv1.RemoveIncidentLogResponse, error) {

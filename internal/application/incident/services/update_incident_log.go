@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/anchoranger/harbour/internal/mapper"
 	"github.com/icza/gox/slicesx"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/anchoranger/harbour/internal/mapper"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	incidentv1 "github.com/anchoranger/harbour/gen/harbour/incident/v1"
