@@ -33,19 +33,13 @@ func MapToPortResult(v *repository.PortResults) *typesv1.Port {
 	port := MapToPort(v.Port)
 
 	if v.Anchorages != nil {
-		port.Anchorages = slicesx.Props(v.Anchorages, func(v *repository.AnchorageResults) *typesv1.Anchorage {
-			return MapToAnchorageResult(v)
-		})
+		port.Anchorages = slicesx.Props(v.Anchorages, MapToAnchorageResult)
 	}
 	if v.Channels != nil {
-		port.Channels = slicesx.Props(v.Channels, func(v *repository.ChannelResults) *typesv1.Channel {
-			return MapToChannelResult(v)
-		})
+		port.Channels = slicesx.Props(v.Channels, MapToChannelResult)
 	}
 	if v.Terminals != nil {
-		port.Terminals = slicesx.Props(v.Terminals, func(v *repository.TerminalResults) *typesv1.Terminal {
-			return MapToTerminalResult(v)
-		})
+		port.Terminals = slicesx.Props(v.Terminals, MapToTerminalResult)
 	}
 
 	return port

@@ -121,6 +121,10 @@ func (repo *Repository) ListWharfs(ctx context.Context, params ListWharfParams) 
 		TerminalIds:     params.TerminalIds,
 		HideSoftDeleted: !params.ShowDeleted,
 	})
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to count wharfs", zap.Error(err), zap.Any("params", params))
+		return Pagination[*WharfResults]{}, err
+	}
 
 	pagination := params.Pagination.ToResult(uint(total))
 

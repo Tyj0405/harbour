@@ -42,6 +42,10 @@ func (repo *Repository) ListChannels(ctx context.Context, params ListChannelPara
 		PortIds:         params.PortIds,
 		HideSoftDeleted: !params.ShowDeleted,
 	})
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to count channels", zap.Error(err), zap.Any("params", params))
+		return Pagination[*ChannelResults]{}, err
+	}
 
 	pagination := params.Pagination.ToResult(uint(total))
 

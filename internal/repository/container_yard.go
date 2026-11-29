@@ -42,6 +42,10 @@ func (repo *Repository) ListContainerYards(ctx context.Context, params ListConta
 		WharfIds:        params.WharfIds,
 		HideSoftDeleted: !params.ShowDeleted,
 	})
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to count container yards", zap.Error(err), zap.Any("params", params))
+		return Pagination[*ContainerYardResults]{}, err
+	}
 
 	pagination := params.Pagination.ToResult(uint(total))
 

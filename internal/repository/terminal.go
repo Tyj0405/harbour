@@ -64,6 +64,10 @@ func (repo *Repository) ListTerminals(ctx context.Context, params ListTerminalPa
 		PortIds:         params.PortIds,
 		HideSoftDeleted: !params.ShowDeleted,
 	})
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to list terminals", zap.Error(err), zap.Any("params", params))
+		return Pagination[*TerminalResults]{}, err
+	}
 
 	pagination := params.Pagination.ToResult(uint(total))
 

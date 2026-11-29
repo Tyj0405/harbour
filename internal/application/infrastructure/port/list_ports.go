@@ -38,9 +38,7 @@ func (handler *PortHandler) ListPorts(ctx context.Context, request *portv1.ListP
 	}
 
 	return &portv1.ListPortsResponse{
-		Results: slicesx.Props(pagination.Results, func(v *repository.PortResults) *typesv1.Port {
-			return mapperpb.MapToPortResult(v)
-		}),
+		Results: slicesx.Props(pagination.Results, mapperpb.MapToPortResult),
 		Pagination: &typesv1.PaginationResponse{
 			NumberOfResults: pagination.NumberOfResultsu32(),
 			CurrentPage:     pagination.Pageu32(),

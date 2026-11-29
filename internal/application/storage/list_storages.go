@@ -5,7 +5,6 @@ import (
 	"errors"
 	"slices"
 
-	mappersql "github.com/anchoranger/harbour/internal/mapper/sql"
 	"github.com/icza/gox/slicesx"
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
@@ -17,6 +16,7 @@ import (
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/ctx/user"
 	mapperpb "github.com/anchoranger/harbour/internal/mapper/pb"
+	mappersql "github.com/anchoranger/harbour/internal/mapper/sql"
 )
 
 func (handler *StorageHandler) ListStorages(ctx context.Context, request *storagev1.ListStoragesRequest) (*storagev1.ListStoragesResponse, error) {

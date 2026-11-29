@@ -42,6 +42,10 @@ func (repo *Repository) ListWarehouses(ctx context.Context, params ListWarehouse
 		WharfIds:        params.WharfIds,
 		HideSoftDeleted: !params.ShowDeleted,
 	})
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to count warehouses", zap.Error(err), zap.Any("params", params))
+		return Pagination[*WarehouseResults]{}, err
+	}
 
 	pagination := params.Pagination.ToResult(uint(total))
 

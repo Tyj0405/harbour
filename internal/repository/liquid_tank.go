@@ -42,6 +42,10 @@ func (repo *Repository) ListLiquidTanks(ctx context.Context, params ListLiquidTa
 		WharfIds:        params.WharfIds,
 		HideSoftDeleted: !params.ShowDeleted,
 	})
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to count liquid tanks", zap.Error(err), zap.Any("params", params))
+		return Pagination[*LiquidTankResults]{}, err
+	}
 
 	pagination := params.Pagination.ToResult(uint(total))
 

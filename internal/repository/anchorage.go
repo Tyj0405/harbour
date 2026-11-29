@@ -42,6 +42,10 @@ func (repo *Repository) ListAnchorages(ctx context.Context, params ListAnchorage
 		PortIds:         params.PortIds,
 		HideSoftDeleted: !params.ShowDeleted,
 	})
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to count anchorages", zap.Error(err), zap.Any("params", params))
+		return Pagination[*AnchorageResults]{}, err
+	}
 
 	pagination := params.Pagination.ToResult(uint(total))
 

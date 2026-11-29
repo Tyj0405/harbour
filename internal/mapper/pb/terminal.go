@@ -34,9 +34,7 @@ func MapToTerminalResult(v *repository.TerminalResults) *typesv1.Terminal {
 	terminal := MapToTerminal(v.Terminal)
 
 	if v.Wharfs != nil {
-		terminal.Wharfs = slicesx.Props(v.Wharfs, func(v *repository.WharfResults) *typesv1.Wharf {
-			return MapToWharfResult(v)
-		})
+		terminal.Wharfs = slicesx.Props(v.Wharfs, MapToWharfResult)
 	}
 
 	return terminal

@@ -34,24 +34,16 @@ func MapToWharfResult(v *repository.WharfResults) *typesv1.Wharf {
 	wharf := MapToWharf(v.Wharf)
 
 	if v.Berths != nil {
-		wharf.Berths = slicesx.Props(v.Berths, func(v *repository.BerthResults) *typesv1.Berth {
-			return MapToBerthResult(v)
-		})
+		wharf.Berths = slicesx.Props(v.Berths, MapToBerthResult)
 	}
 	if v.Warehouses != nil {
-		wharf.Warehouses = slicesx.Props(v.Warehouses, func(v *repository.WarehouseResults) *typesv1.Warehouse {
-			return MapToWarehouseResult(v)
-		})
+		wharf.Warehouses = slicesx.Props(v.Warehouses, MapToWarehouseResult)
 	}
 	if v.ContainerYards != nil {
-		wharf.ContainerYards = slicesx.Props(v.ContainerYards, func(v *repository.ContainerYardResults) *typesv1.ContainerYard {
-			return MapToContainerYardResult(v)
-		})
+		wharf.ContainerYards = slicesx.Props(v.ContainerYards, MapToContainerYardResult)
 	}
 	if v.LiquidTanks != nil {
-		wharf.LiquidTanks = slicesx.Props(v.LiquidTanks, func(v *repository.LiquidTankResults) *typesv1.LiquidTank {
-			return MapToLiquidTankResult(v)
-		})
+		wharf.LiquidTanks = slicesx.Props(v.LiquidTanks, MapToLiquidTankResult)
 	}
 
 	return wharf

@@ -100,6 +100,10 @@ func (repo *Repository) ListPorts(ctx context.Context, params ListPortParams) (P
 		Query:           params.Query,
 		HideSoftDeleted: !params.ShowDeleted,
 	})
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to count ports", zap.Error(err), zap.Any("params", params))
+		return Pagination[*PortResults]{}, err
+	}
 
 	pagination := params.Pagination.ToResult(uint(total))
 
