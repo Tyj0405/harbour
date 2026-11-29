@@ -49,7 +49,7 @@ func (repo *Repository) ListAnchorages(ctx context.Context, params ListAnchorage
 
 	pagination := params.Pagination.ToResult(uint(total))
 
-	ports, err := queries.ListAnchorages(ctx, &models.ListAnchoragesParams{
+	anchorages, err := queries.ListAnchorages(ctx, &models.ListAnchoragesParams{
 		Query:           params.Query,
 		PortIds:         params.PortIds,
 		HideSoftDeleted: !params.ShowDeleted,
@@ -64,7 +64,7 @@ func (repo *Repository) ListAnchorages(ctx context.Context, params ListAnchorage
 		return Pagination[*AnchorageResults]{}, err
 	}
 	resultsMap := slicesx.PropMap(
-		slicesx.Props(ports, func(v *models.Anchorage) *AnchorageResults {
+		slicesx.Props(anchorages, func(v *models.Anchorage) *AnchorageResults {
 			return &AnchorageResults{v}
 		}),
 		func(v *AnchorageResults) int64 { return v.ID },
