@@ -2,8 +2,11 @@ package mapperpb
 
 import (
 	. "github.com/icza/gox/gox"
+	"github.com/icza/gox/slicesx"
 	"github.com/twpayne/go-geom/encoding/geojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/anchoranger/harbour/internal/repository"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
@@ -25,4 +28,16 @@ func MapToTerminal(v *models.Terminal) *typesv1.Terminal {
 			mapper.NilFunc,
 		),
 	}
+}
+
+func MapToTerminalResult(v *repository.TerminalResults) *typesv1.Terminal {
+	terminal := MapToTerminal(v.Terminal)
+
+	if v.Wharfs != nil {
+		terminal.Wharfs = slicesx.Props(v.Wharfs, func(v *repository.WharfResults) *typesv1.Wharf {
+			return MapToWharfResult(v)
+		})
+	}
+
+	return terminal
 }

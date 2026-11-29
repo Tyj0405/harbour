@@ -5,6 +5,8 @@ import (
 	"github.com/twpayne/go-geom/encoding/geojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/anchoranger/harbour/internal/repository"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/anchoranger/harbour/internal/mapper"
@@ -26,4 +28,8 @@ func MapToBerth(v *models.Berth) *typesv1.Berth {
 			mapper.NilFunc,
 		),
 	}
+}
+
+func MapToBerthResult(v *repository.BerthResults) *typesv1.Berth {
+	return MapToBerth(v.Berth)
 }

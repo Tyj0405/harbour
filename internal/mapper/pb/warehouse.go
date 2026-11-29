@@ -5,6 +5,8 @@ import (
 	"github.com/twpayne/go-geom/encoding/geojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/anchoranger/harbour/internal/repository"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/anchoranger/harbour/internal/mapper"
@@ -24,4 +26,8 @@ func MapToWarehouse(v *models.Warehouse) *typesv1.Warehouse {
 			mapper.NilFunc,
 		),
 	}
+}
+
+func MapToWarehouseResult(v *repository.WarehouseResults) *typesv1.Warehouse {
+	return MapToWarehouse(v.Warehouse)
 }

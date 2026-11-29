@@ -5,6 +5,8 @@ import (
 	"github.com/twpayne/go-geom/encoding/geojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/anchoranger/harbour/internal/repository"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/anchoranger/harbour/internal/mapper"
@@ -27,4 +29,8 @@ func MapToChannel(v *models.Channel) *typesv1.Channel {
 			mapper.NilFunc,
 		),
 	}
+}
+
+func MapToChannelResult(v *repository.ChannelResults) *typesv1.Channel {
+	return MapToChannel(v.Channel)
 }

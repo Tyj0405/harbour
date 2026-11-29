@@ -12,7 +12,7 @@ import (
 	"github.com/anchoranger/harbour/internal/mapper"
 )
 
-func MapToStorage(v *models.ListStoragesRow, wharfsMap map[int64]*models.Wharf) *storagev1.Storage {
+func MapToStorage(v *models.ListStoragesRow) *storagev1.Storage {
 	return &storagev1.Storage{
 		Id:   v.ID,
 		Type: MapToStorageType(v.Type),
@@ -20,16 +20,8 @@ func MapToStorage(v *models.ListStoragesRow, wharfsMap map[int64]*models.Wharf) 
 		Area: IfFunc(v.Area != nil, func() []byte {
 			return First(geojson.Marshal(v.Area))
 		}, mapper.NilFunc),
-		Usage: v.Usage,
-		Wharf: IfFunc(wharfsMap != nil,
-			func() *typesv1.Wharf {
-				if wharf, ok := wharfsMap[v.ID]; ok {
-					return MapToWharf(wharf)
-				}
-				return &typesv1.Wharf{Id: v.ID}
-			}, func() *typesv1.Wharf {
-				return &typesv1.Wharf{Id: v.ID}
-			}),
+		Usage:     v.Usage,
+		Wharf:     &typesv1.Wharf{Id: v.ID},
 		CreatedAt: timestamppb.New(v.CreatedAt),
 		DeletedAt: IfFunc(v.DeletedAt != nil,
 			func() *timestamppb.Timestamp { return timestamppb.New(*v.DeletedAt) },
