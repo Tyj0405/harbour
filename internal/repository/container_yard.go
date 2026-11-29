@@ -92,12 +92,12 @@ func (repo *Repository) GetContainerYard(ctx context.Context, params GetContaine
 	queries := repo.Queries()
 
 	containerYards, err := queries.GetContainerYardsByIds(ctx, []int64{params.Id})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		repo.logger.DebugContext(ctx, "failed to get container yard", zap.Error(err), zap.Any("params", params))
 		return nil, err
+	}
+	if len(containerYards) == 0 {
+		return nil, nil
 	}
 
 	containerYard := containerYards[0]

@@ -114,12 +114,12 @@ func (repo *Repository) GetTerminal(ctx context.Context, params GetTerminalParam
 	queries := repo.Queries()
 
 	terminals, err := queries.GetTerminalsByIds(ctx, []int64{params.Id})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		repo.logger.DebugContext(ctx, "failed to get terminal", zap.Error(err), zap.Any("params", params))
 		return nil, err
+	}
+	if len(terminals) == 0 {
+		return nil, nil
 	}
 
 	terminal := terminals[0]

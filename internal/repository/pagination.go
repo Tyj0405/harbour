@@ -1,8 +1,6 @@
 package repository
 
 import (
-	"math"
-
 	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
 
@@ -62,7 +60,7 @@ func NewPagination(page, pageSize uint) PaginationRequest {
 }
 
 func NewMaxPaginationRequest() PaginationRequest {
-	return NewPagination(1, math.MaxUint)
+	return NewPagination(1, 1000)
 }
 
 func NewPaginationFromRequest(request *typesv1.PaginationRequest, defaultValue PaginationRequest) PaginationRequest {

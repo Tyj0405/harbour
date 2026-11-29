@@ -2,7 +2,6 @@ package storage
 
 import (
 	"context"
-	"errors"
 	"slices"
 
 	"github.com/icza/gox/slicesx"
@@ -73,11 +72,11 @@ func (handler *StorageHandler) ListStorages(ctx context.Context, request *storag
 			wharfs, err := queries.GetWharfsByIds(ctx, slicesx.Props(storages, func(v *models.ListStoragesRow) int64 {
 				return v.WharfID
 			}))
-			if errors.Is(err, pgx.ErrNoRows) {
-				return storages, nil
-			}
 			if err != nil {
 				return nil, err
+			}
+			if len(wharfs) == 0 {
+				return storages, nil
 			}
 
 			wharfsMap = slicesx.PropMap(wharfs, func(v *models.Wharf) int64 {

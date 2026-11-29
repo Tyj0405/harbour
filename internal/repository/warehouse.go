@@ -92,12 +92,12 @@ func (repo *Repository) GetWarehouse(ctx context.Context, params GetWarehousePar
 	queries := repo.Queries()
 
 	warehouses, err := queries.GetWarehousesByIds(ctx, []int64{params.Id})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		repo.logger.DebugContext(ctx, "failed to get warehouse", zap.Error(err), zap.Any("params", params))
 		return nil, err
+	}
+	if len(warehouses) == 0 {
+		return nil, nil
 	}
 
 	warehouse := warehouses[0]

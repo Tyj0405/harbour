@@ -23,7 +23,7 @@ func (handler *PortHandler) GetPort(ctx context.Context, request *portv1.GetPort
 
 	port, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*repository.PortResults, error) {
 		return repository.New(handler.logger, tx).GetPort(ctx, repository.GetPortParams{
-			Id:          0,
+			Id:          request.Id,
 			ShowDeleted: false,
 			Mask:        request.ReadMask,
 		})
