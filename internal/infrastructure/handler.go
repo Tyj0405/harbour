@@ -8,7 +8,6 @@ import (
 	"github.com/anchoranger/harbour/gen/harbour/berth/v1/berthv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/channel/v1/channelv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/container_yard/v1/container_yardv1connect"
-	"github.com/anchoranger/harbour/gen/harbour/infrastructure/v1/infrastructurev1connect"
 	"github.com/anchoranger/harbour/gen/harbour/liquid_tank/v1/liquid_tankv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/port/v1/portv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/report/v1/reportv1connect"
@@ -29,7 +28,6 @@ import (
 
 	"github.com/anchoranger/harbour/gen/harbour/role/v1/rolev1connect"
 	"github.com/anchoranger/harbour/gen/harbour/user/v1/userv1connect"
-	infrastructurehandler "github.com/anchoranger/harbour/internal/application/infrastructure"
 	anchoragehandler "github.com/anchoranger/harbour/internal/application/infrastructure/anchorage"
 	berthhandler "github.com/anchoranger/harbour/internal/application/infrastructure/berth"
 	channelhandler "github.com/anchoranger/harbour/internal/application/infrastructure/channel"
@@ -160,7 +158,6 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	addressv1connect.RegisterAddressServiceHandler(server, addresshandler.NewHandler(pool, logger))
 	rolev1connect.RegisterRoleServiceHandler(server, rolehandler.NewHandler(pool, logger))
 	userv1connect.RegisterUserServiceHandler(server, userhandler.NewHandler(pool, logger))
-	infrastructurev1connect.RegisterInfrastructureServiceHandler(server, infrastructurehandler.NewHandler(pool, logger))
 	portv1connect.RegisterPortServiceHandler(server, porthandler.NewHandler(pool, logger))
 	terminalv1connect.RegisterTerminalServiceHandler(server, terminalhandler.NewHandler(pool, logger))
 	anchoragev1connect.RegisterAnchorageServiceHandler(server, anchoragehandler.NewHandler(pool, logger))
