@@ -171,12 +171,12 @@ func (repo *Repository) GetWharf(ctx context.Context, params GetWharfParams) (*W
 	queries := repo.Queries()
 
 	wharfs, err := queries.GetWharfsByIds(ctx, []int64{params.Id})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		repo.logger.DebugContext(ctx, "failed to get wharf", zap.Error(err), zap.Any("params", params))
 		return nil, err
+	}
+	if len(wharfs) == 0 {
+		return nil, nil
 	}
 
 	wharf := wharfs[0]

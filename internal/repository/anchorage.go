@@ -92,12 +92,12 @@ func (repo *Repository) GetAnchorage(ctx context.Context, params GetAnchoragePar
 	queries := repo.Queries()
 
 	anchorages, err := queries.GetAnchoragesByIds(ctx, []int64{params.Id})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		repo.logger.DebugContext(ctx, "failed to get anchorage", zap.Error(err), zap.Any("params", params))
 		return nil, err
+	}
+	if len(anchorages) == 0 {
+		return nil, nil
 	}
 
 	anchorage := anchorages[0]

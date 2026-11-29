@@ -92,12 +92,12 @@ func (repo *Repository) GetBerth(ctx context.Context, params GetBerthParams) (*B
 	queries := repo.Queries()
 
 	berths, err := queries.GetBerthsByIds(ctx, []int64{params.Id})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		repo.logger.DebugContext(ctx, "failed to get berth", zap.Error(err), zap.Any("params", params))
 		return nil, err
+	}
+	if len(berths) == 0 {
+		return nil, nil
 	}
 
 	berth := berths[0]

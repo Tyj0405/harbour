@@ -92,12 +92,12 @@ func (repo *Repository) GetChannel(ctx context.Context, params GetChannelParams)
 	queries := repo.Queries()
 
 	channels, err := queries.GetChannelsByIds(ctx, []int64{params.Id})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		repo.logger.DebugContext(ctx, "failed to get channel", zap.Error(err), zap.Any("params", params))
 		return nil, err
+	}
+	if len(channels) == 0 {
+		return nil, nil
 	}
 
 	channel := channels[0]

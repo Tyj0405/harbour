@@ -92,12 +92,12 @@ func (repo *Repository) GetLiquidTank(ctx context.Context, params GetLiquidTankP
 	queries := repo.Queries()
 
 	liquidTanks, err := queries.GetLiquidTanksByIds(ctx, []int64{params.Id})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		repo.logger.DebugContext(ctx, "failed to get liquid tank", zap.Error(err), zap.Any("params", params))
 		return nil, err
+	}
+	if len(liquidTanks) == 0 {
+		return nil, nil
 	}
 
 	liquidTank := liquidTanks[0]

@@ -149,12 +149,12 @@ func (repo *Repository) GetPort(ctx context.Context, params GetPortParams) (*Por
 	queries := repo.Queries()
 
 	ports, err := queries.GetPortsByIds(ctx, []int64{params.Id})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		repo.logger.DebugContext(ctx, "failed to get port", zap.Error(err), zap.Any("params", params))
 		return nil, err
+	}
+	if len(ports) == 0 {
+		return nil, nil
 	}
 
 	port := ports[0]
