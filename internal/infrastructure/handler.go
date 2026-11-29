@@ -4,7 +4,17 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/anchoranger/harbour/gen/harbour/anchorage/v1/anchoragev1connect"
+	"github.com/anchoranger/harbour/gen/harbour/berth/v1/berthv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/channel/v1/channelv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/container_yard/v1/container_yardv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/liquid_tank/v1/liquid_tankv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/port/v1/portv1connect"
 	"github.com/anchoranger/harbour/gen/harbour/report/v1/reportv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/storage/v1/storagev1connect"
+	"github.com/anchoranger/harbour/gen/harbour/terminal/v1/terminalv1connect"
+	"github.com/anchoranger/harbour/gen/harbour/warehouse/v1/warehousev1connect"
+	"github.com/anchoranger/harbour/gen/harbour/wharf/v1/wharfv1connect"
 	reporthandler "github.com/anchoranger/harbour/internal/application/report"
 
 	"connectrpc.com/connect/v2"
@@ -18,7 +28,17 @@ import (
 
 	"github.com/anchoranger/harbour/gen/harbour/role/v1/rolev1connect"
 	"github.com/anchoranger/harbour/gen/harbour/user/v1/userv1connect"
+	anchoragehandler "github.com/anchoranger/harbour/internal/application/infrastructure/anchorage"
+	berthhandler "github.com/anchoranger/harbour/internal/application/infrastructure/berth"
+	channelhandler "github.com/anchoranger/harbour/internal/application/infrastructure/channel"
+	porthandler "github.com/anchoranger/harbour/internal/application/infrastructure/port"
+	terminalhandler "github.com/anchoranger/harbour/internal/application/infrastructure/terminal"
+	wharfhandler "github.com/anchoranger/harbour/internal/application/infrastructure/wharf"
 	rolehandler "github.com/anchoranger/harbour/internal/application/role"
+	storagehandler "github.com/anchoranger/harbour/internal/application/storage"
+	containeryardhandler "github.com/anchoranger/harbour/internal/application/storage/containeryard"
+	liquidtankhandler "github.com/anchoranger/harbour/internal/application/storage/liquidtank"
+	warehousehandler "github.com/anchoranger/harbour/internal/application/storage/warehouse"
 	userhandler "github.com/anchoranger/harbour/internal/application/user"
 
 	tenanthandler "github.com/anchoranger/harbour/internal/application/tenant"
@@ -138,6 +158,16 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	addressv1connect.RegisterAddressServiceHandler(server, addresshandler.NewHandler(pool, logger))
 	rolev1connect.RegisterRoleServiceHandler(server, rolehandler.NewHandler(pool, logger))
 	userv1connect.RegisterUserServiceHandler(server, userhandler.NewHandler(pool, logger))
+	portv1connect.RegisterPortServiceHandler(server, porthandler.NewHandler(pool, logger))
+	terminalv1connect.RegisterTerminalServiceHandler(server, terminalhandler.NewHandler(pool, logger))
+	anchoragev1connect.RegisterAnchorageServiceHandler(server, anchoragehandler.NewHandler(pool, logger))
+	channelv1connect.RegisterChannelServiceHandler(server, channelhandler.NewHandler(pool, logger))
+	wharfv1connect.RegisterWharfServiceHandler(server, wharfhandler.NewHandler(pool, logger))
+	berthv1connect.RegisterBerthServiceHandler(server, berthhandler.NewHandler(pool, logger))
+	storagev1connect.RegisterStorageServiceHandler(server, storagehandler.NewHandler(pool, logger))
+	warehousev1connect.RegisterWarehouseServiceHandler(server, warehousehandler.NewHandler(pool, logger))
+	container_yardv1connect.RegisterContainerYardServiceHandler(server, containeryardhandler.NewHandler(pool, logger))
+	liquid_tankv1connect.RegisterLiquidTankServiceHandler(server, liquidtankhandler.NewHandler(pool, logger))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)

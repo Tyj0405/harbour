@@ -1,0 +1,116 @@
+package repository
+
+import (
+	"context"
+	"errors"
+
+	"github.com/icza/gox/slicesx"
+	"github.com/jackc/pgx/v5"
+	"go.uber.org/zap"
+	"golang.org/x/exp/maps"
+
+	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
+)
+
+type WarehouseParams struct {
+	ShowDeleted bool
+	Mask        *typesv1.WarehouseReadMask
+}
+
+type WarehouseResults struct {
+	*models.Warehouse
+}
+
+func (repo *Repository) resolveWarehouseRelationships(_ context.Context, _ WarehouseParams, _ map[int64]*WarehouseResults) error {
+	return nil
+}
+
+type ListWarehouseParams struct {
+	WarehouseParams
+
+	Query      *string
+	WharfIds   []int64
+	Pagination PaginationRequest
+}
+
+func (repo *Repository) ListWarehouses(ctx context.Context, params ListWarehouseParams) (Pagination[*WarehouseResults], error) {
+	queries := repo.Queries()
+
+	total, err := queries.CountWarehouse(ctx, &models.CountWarehouseParams{
+		Query:           params.Query,
+		WharfIds:        params.WharfIds,
+		HideSoftDeleted: !params.ShowDeleted,
+	})
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to count warehouses", zap.Error(err), zap.Any("params", params))
+		return Pagination[*WarehouseResults]{}, err
+	}
+
+	pagination := params.Pagination.ToResult(uint(total))
+
+	ports, err := queries.ListWarehouses(ctx, &models.ListWarehousesParams{
+		Query:           params.Query,
+		WharfIds:        params.WharfIds,
+		HideSoftDeleted: !params.ShowDeleted,
+		Offset:          pagination.Offseti32(),
+		Limit:           pagination.PageSizei32(),
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Pagination[*WarehouseResults]{}, nil
+	}
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to list warehouses", zap.Error(err), zap.Any("params", params))
+		return Pagination[*WarehouseResults]{}, err
+	}
+	resultsMap := slicesx.PropMap(
+		slicesx.Props(ports, func(v *models.Warehouse) *WarehouseResults {
+			return &WarehouseResults{v}
+		}),
+		func(v *WarehouseResults) int64 { return v.ID },
+	)
+
+	if params.Mask == nil {
+		return pagination.ToPagination(maps.Values(resultsMap)), nil
+	}
+
+	if err := repo.resolveWarehouseRelationships(ctx, params.WarehouseParams, resultsMap); err != nil {
+		repo.logger.DebugContext(ctx, "failed to resolve warehouse relationships", zap.Error(err), zap.Any("params", params))
+		return Pagination[*WarehouseResults]{}, err
+	}
+
+	return pagination.ToPagination(maps.Values(resultsMap)), nil
+}
+
+type GetWarehouseParams struct {
+	WarehouseParams
+
+	Id int64
+}
+
+func (repo *Repository) GetWarehouse(ctx context.Context, params GetWarehouseParams) (*WarehouseResults, error) {
+	queries := repo.Queries()
+
+	warehouses, err := queries.GetWarehousesByIds(ctx, []int64{params.Id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		repo.logger.DebugContext(ctx, "failed to get warehouse", zap.Error(err), zap.Any("params", params))
+		return nil, err
+	}
+
+	warehouse := warehouses[0]
+	// forgor to add deleted at logic in sql so manually doing here
+	if warehouse.DeletedAt != nil && !params.ShowDeleted {
+		return nil, nil
+	}
+
+	resultsMap := map[int64]*WarehouseResults{warehouse.ID: {warehouse}}
+	if err := repo.resolveWarehouseRelationships(ctx, params.WarehouseParams, resultsMap); err != nil {
+		repo.logger.DebugContext(ctx, "failed to resolve warehouse relationships", zap.Error(err), zap.Any("params", params))
+		return nil, err
+	}
+
+	return maps.Values(resultsMap)[0], nil
+}
