@@ -40,8 +40,8 @@ FROM warehouses w
 WHERE w.id = ANY (@warehouse_ids::bigint[]);
 
 -- name: InsertWarehouse :one
-INSERT INTO warehouses(name, identification, area, maximum_length_m, maximum_draft_depth_m, wharf_id)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO warehouses(name, area, wharf_id)
+VALUES ($1, $2, $3)
 RETURNING id;
 
 -- name: UpdateWarehouse :exec

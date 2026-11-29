@@ -24,7 +24,7 @@ WHERE true
   AND (p.name LIKE '%' || @query || '%' OR p.callsign LIKE '%' || @query || '%') -- :if @query
 OFFSET sqlc.arg('offset') LIMIT sqlc.arg('limit');
 
--- name: GetPortsByIds :one
+-- name: GetPortsByIds :many
 SELECT *
 FROM ports p
 WHERE id = ANY (@port_ids::bigint[]);
