@@ -15,7 +15,8 @@ CREATE TABLE terminals
 SELECT COUNT(*)
 FROM terminals t
 WHERE true
-  AND t.deleted_at IS NULL -- :if @hide_soft_deleted
+  AND t.deleted_at IS NULL               -- :if @hide_soft_deleted
+  AND (t.name LIKE '%' || @query || '%') -- :if @query
   AND t.port_id = ANY (@port_ids::bigint[]) -- :if @port_ids
 ;
 
@@ -24,6 +25,7 @@ SELECT *
 FROM terminals t
 WHERE true
   AND t.deleted_at IS NULL                  -- :if @hide_soft_deleted
+  AND (t.name LIKE '%' || @query || '%')    -- :if @query
   AND t.port_id = ANY (@port_ids::bigint[]) -- :if @port_ids
 OFFSET sqlc.arg('offset') LIMIT sqlc.arg('limit');
 
