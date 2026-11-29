@@ -65,9 +65,6 @@ func (handler *StorageHandler) ListStorages(ctx context.Context, request *storag
 			Limit:           int32(request.Pagination.PageSize),
 			HideSoftDeleted: true,
 		})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return []*models.ListStoragesRow{}, nil
-		}
 		if err != nil {
 			return nil, err
 		}
@@ -91,13 +88,19 @@ func (handler *StorageHandler) ListStorages(ctx context.Context, request *storag
 		return storages, nil
 	})
 	if err != nil {
-		handler.logger.DebugContext(ctx, "failed to list companies", zap.Error(err), zap.Any("user_context", userContext), zap.Any("request", request))
+		handler.logger.DebugContext(ctx, "failed to list storages", zap.Error(err), zap.Any("user_context", userContext), zap.Any("request", request))
 		return nil, common.ErrInternal
 	}
 
 	return &storagev1.ListStoragesResponse{
 		Results: slicesx.Props(rows, func(v *models.ListStoragesRow) *storagev1.Storage {
-			return mapperpb.MapToStorage(v, wharfsMap)
+			storage := mapperpb.MapToStorage(v)
+			if wharfsMap != nil {
+				if wharf, ok := wharfsMap[v.WharfID]; ok {
+					storage.Wharf = mapperpb.MapToWharf(wharf)
+				}
+			}
+			return storage
 		}),
 		Pagination: &typesv1.PaginationResponse{
 			NumberOfResults: uint32(len(rows)),
