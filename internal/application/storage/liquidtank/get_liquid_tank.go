@@ -2,12 +2,12 @@ package liquidtank
 
 import (
 	"context"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
 
-	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	"github.com/anchoranger/harbour/internal/repository"
+
 	liquid_tankv1 "github.com/anchoranger/harbour/gen/harbour/liquid_tank/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
@@ -21,16 +21,12 @@ func (handler *LiquidTankHandler) GetLiquidTank(ctx context.Context, request *li
 		return nil, common.ErrUnauthenticated
 	}
 
-	liquidTank, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.LiquidTank, error) {
-		liquidTanks, err := models.New(tx).GetLiquidTanksByIds(ctx, []int64{request.Id})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-
-		return liquidTanks[0], nil
+	liquidTank, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*repository.LiquidTankResults, error) {
+		return repository.New(handler.logger, tx).GetLiquidTank(ctx, repository.GetLiquidTankParams{
+			Id:          request.Id,
+			ShowDeleted: false,
+			Mask:        nil,
+		})
 	})
 	if err != nil {
 		handler.logger.DebugContext(ctx, "failed to get liquid tank", zap.Error(err), zap.Any("user_context", userContext), zap.Any("request", request))
@@ -41,5 +37,5 @@ func (handler *LiquidTankHandler) GetLiquidTank(ctx context.Context, request *li
 		return nil, common.ErrNotFound
 	}
 
-	return &liquid_tankv1.GetLiquidTankResponse{Info: mapperpb.MapToLiquidTank(liquidTank)}, nil
+	return &liquid_tankv1.GetLiquidTankResponse{Info: mapperpb.MapToLiquidTankResult(liquidTank)}, nil
 }

@@ -2,12 +2,12 @@ package warehouse
 
 import (
 	"context"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
 
-	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	"github.com/anchoranger/harbour/internal/repository"
+
 	mapperpb "github.com/anchoranger/harbour/internal/mapper/pb"
 
 	warehousev1 "github.com/anchoranger/harbour/gen/harbour/warehouse/v1"
@@ -22,16 +22,12 @@ func (handler *WarehouseHandler) GetWarehouse(ctx context.Context, request *ware
 		return nil, common.ErrUnauthenticated
 	}
 
-	warehouse, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.Warehouse, error) {
-		warehouses, err := models.New(tx).GetWarehousesByIds(ctx, []int64{request.Id})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-
-		return warehouses[0], nil
+	warehouse, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*repository.WarehouseResults, error) {
+		return repository.New(handler.logger, tx).GetWarehouse(ctx, repository.GetWarehouseParams{
+			Id:          request.Id,
+			ShowDeleted: false,
+			Mask:        nil,
+		})
 	})
 	if err != nil {
 		handler.logger.DebugContext(ctx, "failed to get warehouse", zap.Error(err), zap.Any("user_context", userContext), zap.Any("request", request))
@@ -42,5 +38,5 @@ func (handler *WarehouseHandler) GetWarehouse(ctx context.Context, request *ware
 		return nil, common.ErrNotFound
 	}
 
-	return &warehousev1.GetWarehouseResponse{Info: mapperpb.MapToWarehouse(warehouse)}, nil
+	return &warehousev1.GetWarehouseResponse{Info: mapperpb.MapToWarehouseResult(warehouse)}, nil
 }

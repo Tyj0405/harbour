@@ -2,12 +2,12 @@ package containeryard
 
 import (
 	"context"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
 
-	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	"github.com/anchoranger/harbour/internal/repository"
+
 	container_yardv1 "github.com/anchoranger/harbour/gen/harbour/container_yard/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
@@ -21,16 +21,12 @@ func (handler *ContainerYardHandler) GetContainerYard(ctx context.Context, reque
 		return nil, common.ErrUnauthenticated
 	}
 
-	containerYard, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.ContainerYard, error) {
-		containerYards, err := models.New(tx).GetContainerYardsByIds(ctx, []int64{request.Id})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-
-		return containerYards[0], nil
+	containerYard, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*repository.ContainerYardResults, error) {
+		return repository.New(handler.logger, tx).GetContainerYard(ctx, repository.GetContainerYardParams{
+			Id:          request.Id,
+			ShowDeleted: false,
+			Mask:        nil,
+		})
 	})
 	if err != nil {
 		handler.logger.DebugContext(ctx, "failed to get container yard", zap.Error(err), zap.Any("user_context", userContext), zap.Any("request", request))
@@ -41,5 +37,5 @@ func (handler *ContainerYardHandler) GetContainerYard(ctx context.Context, reque
 		return nil, common.ErrNotFound
 	}
 
-	return &container_yardv1.GetContainerYardResponse{Info: mapperpb.MapToContainerYard(containerYard)}, nil
+	return &container_yardv1.GetContainerYardResponse{Info: mapperpb.MapToContainerYardResult(containerYard)}, nil
 }

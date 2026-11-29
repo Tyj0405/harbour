@@ -2,12 +2,12 @@ package terminal
 
 import (
 	"context"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
 
-	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	"github.com/anchoranger/harbour/internal/repository"
+
 	terminalv1 "github.com/anchoranger/harbour/gen/harbour/terminal/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
@@ -21,16 +21,12 @@ func (handler *TerminalHandler) GetTerminal(ctx context.Context, request *termin
 		return nil, common.ErrUnauthenticated
 	}
 
-	terminal, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.Terminal, error) {
-		terminals, err := models.New(tx).GetTerminalsByIds(ctx, []int64{request.Id})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-
-		return terminals[0], nil
+	terminal, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*repository.TerminalResults, error) {
+		return repository.New(handler.logger, tx).GetTerminal(ctx, repository.GetTerminalParams{
+			Id:          request.Id,
+			ShowDeleted: false,
+			Mask:        nil,
+		})
 	})
 	if err != nil {
 		handler.logger.DebugContext(ctx, "failed to get terminal", zap.Error(err), zap.Any("user_context", userContext), zap.Any("request", request))
@@ -41,5 +37,5 @@ func (handler *TerminalHandler) GetTerminal(ctx context.Context, request *termin
 		return nil, common.ErrNotFound
 	}
 
-	return &terminalv1.GetTerminalResponse{Info: mapperpb.MapToTerminal(terminal)}, nil
+	return &terminalv1.GetTerminalResponse{Info: mapperpb.MapToTerminalResult(terminal)}, nil
 }

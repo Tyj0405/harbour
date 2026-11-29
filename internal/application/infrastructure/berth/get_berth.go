@@ -2,12 +2,12 @@ package berth
 
 import (
 	"context"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
 
-	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	"github.com/anchoranger/harbour/internal/repository"
+
 	berthv1 "github.com/anchoranger/harbour/gen/harbour/berth/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
@@ -21,16 +21,12 @@ func (handler *BerthHandler) GetBerth(ctx context.Context, request *berthv1.GetB
 		return nil, common.ErrUnauthenticated
 	}
 
-	berth, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.Berth, error) {
-		berths, err := models.New(tx).GetBerthsByIds(ctx, []int64{request.Id})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-
-		return berths[0], nil
+	berth, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*repository.BerthResults, error) {
+		return repository.New(handler.logger, tx).GetBerth(ctx, repository.GetBerthParams{
+			Id:          request.Id,
+			ShowDeleted: false,
+			Mask:        nil,
+		})
 	})
 	if err != nil {
 		handler.logger.DebugContext(ctx, "failed to get berth", zap.Error(err), zap.Any("user_context", userContext), zap.Any("request", request))
@@ -41,5 +37,5 @@ func (handler *BerthHandler) GetBerth(ctx context.Context, request *berthv1.GetB
 		return nil, common.ErrNotFound
 	}
 
-	return &berthv1.GetBerthResponse{Info: mapperpb.MapToBerth(berth)}, nil
+	return &berthv1.GetBerthResponse{Info: mapperpb.MapToBerthResult(berth)}, nil
 }
