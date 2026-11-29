@@ -77,11 +77,3 @@ SET id                = id
   , phone_number      = @phone_number      -- :if @phone_number
 WHERE id = $1
   AND deleted_at IS NULL;
-
-MERGE INTO company_addresses old
-USING (SELECT unnest($1::bigint[]) "address_id") new
-ON old.company_id = $2 AND old.address_id = new.address_id
-WHEN NOT MATCHED BY TARGET THEN
-    INSERT VALUES ($2, new.address_id)
-WHEN NOT MATCHED BY SOURCE AND old.company_id = $2 THEN
-    DELETE;
