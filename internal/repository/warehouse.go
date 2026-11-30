@@ -114,3 +114,16 @@ func (repo *Repository) GetWarehouse(ctx context.Context, params GetWarehousePar
 
 	return maps.Values(resultsMap)[0], nil
 }
+
+func (repo *Repository) MergeWarehouseCargos(ctx context.Context, warehouseId int64, cargoIds []int64) error {
+	_, err := repo.db.Exec(ctx, `
+	MERGE INTO warehouse_cargos old
+	USING (SELECT unnest($2::bigint[]) "cargo_id") new
+	ON old.warehouse_id = $1 AND old.cargo_id = new.cargo_id
+	WHEN NOT MATCHED BY TARGET THEN
+		INSERT VALUES ($1, new.cargo_id)
+	WHEN NOT MATCHED BY SOURCE AND old.warehouse_id = $1 THEN
+		DELETE;
+	`, warehouseId, cargoIds)
+	return err
+}
