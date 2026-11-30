@@ -25,7 +25,7 @@ func (handler *ContainerYardHandler) GetContainerYard(ctx context.Context, reque
 		return repository.New(handler.logger, tx).GetContainerYard(ctx, repository.GetContainerYardParams{
 			Id:          request.Id,
 			ShowDeleted: false,
-			Mask:        nil,
+			Mask:        request.ReadMask,
 		})
 	})
 	if err != nil {

@@ -26,7 +26,7 @@ func (handler *WarehouseHandler) GetWarehouse(ctx context.Context, request *ware
 		return repository.New(handler.logger, tx).GetWarehouse(ctx, repository.GetWarehouseParams{
 			Id:          request.Id,
 			ShowDeleted: false,
-			Mask:        nil,
+			Mask:        request.ReadMask,
 		})
 	})
 	if err != nil {

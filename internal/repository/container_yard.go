@@ -114,3 +114,16 @@ func (repo *Repository) GetContainerYard(ctx context.Context, params GetContaine
 
 	return maps.Values(resultsMap)[0], nil
 }
+
+func (repo *Repository) MergeContainerYardContainers(ctx context.Context, containerYardId int64, containerIds []int64) error {
+	_, err := repo.db.Exec(ctx, `
+	MERGE INTO container_yard_containers old
+	USING (SELECT unnest($2::bigint[]) "container_id") new
+	ON old.container_yard_id = $1 AND old.container_id = new.container_id
+	WHEN NOT MATCHED BY TARGET THEN
+		INSERT VALUES ($1, new.role_id)
+	WHEN NOT MATCHED BY SOURCE AND old.container_yard_id = $1 THEN
+		DELETE;
+	`, containerYardId, containerIds)
+	return err
+}
