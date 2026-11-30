@@ -1,4 +1,6 @@
 -- +goose Up
+create extension if not exists postgis;
+
 create table tenants
 (
     id         bigserial
