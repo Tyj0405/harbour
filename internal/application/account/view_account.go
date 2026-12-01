@@ -42,7 +42,11 @@ func (handler *AccountHandler) ViewAccount(ctx context.Context, _ *accountv1.Vie
 			return nil, err
 		}
 
-		login, err := queries.GetUserAuthRecords(ctx, userContext.UserId)
+		login, err := queries.GetUserAuthRecords(ctx, models.GetUserAuthRecordsParams{
+			UserID:               userContext.UserId,
+			OrderByCreatedAtAsc:  false,
+			OrderByCreatedAtDesc: true,
+		})
 		if err != nil {
 			return nil, err
 		}
