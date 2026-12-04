@@ -57,3 +57,13 @@ UPDATE container_yards
 SET deleted_at = current_timestamp
 WHERE id = ANY (@container_yard_ids::bigint[])
   AND deleted_at IS NULL;
+
+-- name: ListContainerYardContainers :many
+SELECT cyc.*, sqlc.embed(c), sqlc.embed(css)
+FROM container_yard_containers cyc
+         JOIN containers c ON cyc.container_id = c.id
+         JOIN container_standardized_sizes css ON css.id = c.size_id
+WHERE true
+  AND c.deleted_at IS NULL                                        -- :if @hide_soft_deleted
+  AND cyc.container_yard_id = ANY (@container_yard_ids::bigint[]) -- :if @container_yard_ids
+OFFSET sqlc.arg('offset') LIMIT sqlc.arg('limit');

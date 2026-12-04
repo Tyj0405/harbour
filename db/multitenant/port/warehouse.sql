@@ -57,3 +57,13 @@ UPDATE warehouses
 SET deleted_at = current_timestamp
 WHERE id = ANY (@warehouse_ids::bigint[])
   AND deleted_at IS NULL;
+
+-- name: ListWarehouseCargos :many
+SELECT wc.*, sqlc.embed(c), sqlc.embed(uom)
+FROM warehouse_cargos wc
+         JOIN cargos c ON wc.cargo_id = c.id
+         JOIN unit_of_measures uom ON uom.id = c.unit_of_measure_id
+WHERE true
+  AND c.deleted_at IS NULL                             -- :if @hide_soft_deleted
+  AND wc.warehouse_id = ANY (@warehouse_ids::bigint[]) -- :if @warehouse_ids
+OFFSET sqlc.arg('offset') LIMIT sqlc.arg('limit');

@@ -20,9 +20,35 @@ type WarehouseParams struct {
 
 type WarehouseResults struct {
 	*models.Warehouse
+
+	Cargos []*CargoResults
 }
 
-func (repo *Repository) resolveWarehouseRelationships(_ context.Context, _ WarehouseParams, _ map[int64]*WarehouseResults) error {
+func (repo *Repository) resolveWarehouseRelationships(ctx context.Context, params WarehouseParams, resultsMap map[int64]*WarehouseResults) error {
+	warehouseIds := maps.Keys(resultsMap)
+
+	if params.Mask.Cargos != nil {
+		Cargos, err := repo.ListCargos(ctx, ListCargoParams{
+			ShowDeleted:  false,
+			Mask:         params.Mask.Cargos,
+			WarehouseIds: warehouseIds,
+			Pagination:   NewMaxPaginationRequest(),
+		})
+		if err != nil {
+			repo.logger.DebugContext(ctx, "failed to resolve warehouse cargos relationships")
+			return err
+		}
+
+		for _, Cargo := range Cargos.Results {
+			if Cargo.WarehouseId == nil {
+				continue
+			}
+
+			warehouseId := *Cargo.WarehouseId
+			resultsMap[warehouseId].Cargos = append(resultsMap[warehouseId].Cargos, Cargo)
+		}
+	}
+
 	return nil
 }
 
@@ -65,7 +91,7 @@ func (repo *Repository) ListWarehouses(ctx context.Context, params ListWarehouse
 	}
 	resultsMap := slicesx.PropMap(
 		slicesx.Props(ports, func(v *models.Warehouse) *WarehouseResults {
-			return &WarehouseResults{v}
+			return &WarehouseResults{v, nil}
 		}),
 		func(v *WarehouseResults) int64 { return v.ID },
 	)
@@ -106,7 +132,7 @@ func (repo *Repository) GetWarehouse(ctx context.Context, params GetWarehousePar
 		return nil, nil
 	}
 
-	resultsMap := map[int64]*WarehouseResults{warehouse.ID: {warehouse}}
+	resultsMap := map[int64]*WarehouseResults{warehouse.ID: {warehouse, nil}}
 	if err := repo.resolveWarehouseRelationships(ctx, params.WarehouseParams, resultsMap); err != nil {
 		repo.logger.DebugContext(ctx, "failed to resolve warehouse relationships", zap.Error(err), zap.Any("params", params))
 		return nil, err
