@@ -5,11 +5,12 @@ import (
 	"fmt"
 
 	"connectrpc.com/connect/v2"
-	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	. "github.com/icza/gox/gox"
 	"github.com/jackc/pgx/v5"
 	"github.com/twpayne/go-geom"
 	"github.com/twpayne/go-geom/encoding/geojson"
+
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 
 	"github.com/anchoranger/harbour/internal/mapper"
 

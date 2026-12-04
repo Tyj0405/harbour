@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 
-	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/icza/gox/slicesx"
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
+
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	rolev1 "github.com/anchoranger/harbour/gen/harbour/role/v1"

@@ -7,8 +7,9 @@ import (
 	"uuid"
 
 	"connectrpc.com/connect/v2"
-	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/jackc/pgx/v5"
+
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 

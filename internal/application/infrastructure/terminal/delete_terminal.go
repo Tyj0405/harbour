@@ -3,9 +3,10 @@ package terminal
 import (
 	"context"
 
-	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
+
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	terminalv1 "github.com/anchoranger/harbour/gen/harbour/terminal/v1"

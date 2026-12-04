@@ -6,11 +6,12 @@ import (
 	"fmt"
 
 	"connectrpc.com/connect/v2"
-	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/twpayne/go-geom"
 	"github.com/twpayne/go-geom/encoding/geojson"
 	"go.uber.org/zap"
+
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	companyv1 "github.com/anchoranger/harbour/gen/harbour/company/v1"
