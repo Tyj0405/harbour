@@ -19,6 +19,7 @@ type UserAuthenticationContext struct {
 }
 
 type RolePolicies struct {
+	Id       int64    `json:"id"`
 	Name     string   `json:"name"`
 	Policies []Policy `json:"policies"`
 }
