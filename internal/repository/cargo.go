@@ -3,11 +3,12 @@ package repository
 import (
 	"context"
 
-	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
-	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/icza/gox/slicesx"
 	"go.uber.org/zap"
 	"golang.org/x/exp/maps"
+
+	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
 
 type CargoParams struct {
