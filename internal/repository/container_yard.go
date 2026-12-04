@@ -20,9 +20,35 @@ type ContainerYardParams struct {
 
 type ContainerYardResults struct {
 	*models.ContainerYard
+
+	Containers []*ContainerResults
 }
 
-func (repo *Repository) resolveContainerYardRelationships(_ context.Context, _ ContainerYardParams, _ map[int64]*ContainerYardResults) error {
+func (repo *Repository) resolveContainerYardRelationships(ctx context.Context, params ContainerYardParams, resultsMap map[int64]*ContainerYardResults) error {
+	containerYardIds := maps.Keys(resultsMap)
+
+	if params.Mask.Containers != nil {
+		containers, err := repo.ListContainers(ctx, ListContainerParams{
+			ShowDeleted:      false,
+			Mask:             params.Mask.Containers,
+			ContainerYardIds: containerYardIds,
+			Pagination:       NewMaxPaginationRequest(),
+		})
+		if err != nil {
+			repo.logger.DebugContext(ctx, "failed to resolve container yard containers relationships")
+			return err
+		}
+
+		for _, container := range containers.Results {
+			if container.ContainerYardId == nil {
+				continue
+			}
+
+			containerYardId := *container.ContainerYardId
+			resultsMap[containerYardId].Containers = append(resultsMap[containerYardId].Containers, container)
+		}
+	}
+
 	return nil
 }
 
@@ -65,7 +91,7 @@ func (repo *Repository) ListContainerYards(ctx context.Context, params ListConta
 	}
 	resultsMap := slicesx.PropMap(
 		slicesx.Props(ports, func(v *models.ContainerYard) *ContainerYardResults {
-			return &ContainerYardResults{v}
+			return &ContainerYardResults{v, nil}
 		}),
 		func(v *ContainerYardResults) int64 { return v.ID },
 	)
@@ -106,7 +132,7 @@ func (repo *Repository) GetContainerYard(ctx context.Context, params GetContaine
 		return nil, nil
 	}
 
-	resultsMap := map[int64]*ContainerYardResults{containerYard.ID: {containerYard}}
+	resultsMap := map[int64]*ContainerYardResults{containerYard.ID: {containerYard, nil}}
 	if err := repo.resolveContainerYardRelationships(ctx, params.ContainerYardParams, resultsMap); err != nil {
 		repo.logger.DebugContext(ctx, "failed to resolve container yard relationships", zap.Error(err), zap.Any("params", params))
 		return nil, err
