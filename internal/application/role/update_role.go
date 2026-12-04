@@ -25,6 +25,14 @@ func (handler *RoleHandler) UpdateRole(ctx context.Context, request *rolev1.Upda
 
 	info := request.Info
 	updatePaths := request.UpdateMask.Paths
+	if slices.Contains(updatePaths, "policies") {
+		for _, policy := range info.Policies {
+			if policy.Action == typesv1.PolicyAction_POLICY_ACTION_ALLOW && !userContext.CanAction(policy.Resource) {
+				return nil, common.ErrUnauthorized
+			}
+		}
+	}
+
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		if err := models.New(tx).UpdateRole(ctx, &models.UpdateRoleParams{
 			ID:              info.Id,

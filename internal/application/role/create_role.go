@@ -25,6 +25,12 @@ func (handler *RoleHandler) CreateRole(ctx context.Context, request *rolev1.Crea
 	}
 
 	info := request.Info
+	for _, policy := range info.Policies {
+		if policy.Action == typesv1.PolicyAction_POLICY_ACTION_ALLOW && !userContext.CanAction(policy.Resource) {
+			return nil, common.ErrUnauthorized
+		}
+	}
+
 	roleId, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (int64, error) {
 		roleId, err := models.New(tx).InsertRole(ctx, &models.InsertRoleParams{
 			Name:      info.Name,
