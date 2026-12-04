@@ -91,6 +91,7 @@ SELECT u.id,
        u.hashed_password,
        u.jwt_version,
        coalesce(json_agg(json_build_object(
+               'id', r.id,
                'name', r.name,
                'policies', r.policies
                          )) FILTER (WHERE r.id IS NOT NULL), '[]')::json "roles"

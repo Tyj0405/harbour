@@ -9,6 +9,8 @@ import (
 	"github.com/twpayne/go-geom/encoding/geojson"
 	"go.uber.org/zap"
 
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	wharfv1 "github.com/anchoranger/harbour/gen/harbour/wharf/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
@@ -20,6 +22,10 @@ func (handler *WharfHandler) CreateWharf(ctx context.Context, request *wharfv1.C
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_CREATE_INFRASTRUCTURE) {
+		return nil, common.ErrUnauthorized
 	}
 
 	info := request.Info

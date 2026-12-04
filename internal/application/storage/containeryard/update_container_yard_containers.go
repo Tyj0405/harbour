@@ -6,6 +6,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
 
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
+
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/ctx/user"
@@ -18,6 +20,10 @@ func (handler *ContainerYardHandler) UpdateContainerYardContainers(ctx context.C
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_INFRASTRUCTURE) {
+		return nil, common.ErrUnauthorized
 	}
 
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {

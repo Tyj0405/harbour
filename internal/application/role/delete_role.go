@@ -2,9 +2,12 @@ package role
 
 import (
 	"context"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
+
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 
@@ -20,9 +23,35 @@ func (handler *RoleHandler) DeleteRole(ctx context.Context, request *rolev1.Dele
 		return nil, common.ErrUnauthenticated
 	}
 
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_DELETE_ROLE) {
+		return nil, common.ErrUnauthorized
+	}
+
+	for _, role := range userContext.Roles {
+		if role.Id == request.Id {
+			return nil, common.ErrConflict
+		}
+	}
+
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
-		return nil, models.New(tx).SoftDeleteRole(ctx, request.Id)
+		queries := models.New(tx)
+
+		policies, err := queries.ListRolePoliciesByIds(ctx, []int64{request.Id})
+		if err != nil {
+			return nil, err
+		}
+
+		for _, policy := range policies {
+			if policy.RolesPolicy.Action == models.PolicyActionAllow && !userContext.CanAction(typesv1.ResourcePolicy(policy.RolesPolicy.Resource)) {
+				return nil, common.ErrUnauthorized
+			}
+		}
+
+		return nil, queries.SoftDeleteRole(ctx, request.Id)
 	})
+	if errors.Is(err, common.ErrUnauthorized) {
+		return nil, err
+	}
 	if err != nil {
 		handler.logger.DebugContext(ctx, "failed to delete role", zap.Error(err), zap.Any("user_context", userContext), zap.Any("request", request))
 		return nil, common.ErrInternal

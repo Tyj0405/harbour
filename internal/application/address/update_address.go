@@ -10,6 +10,8 @@ import (
 	"github.com/twpayne/go-geom/encoding/geojson"
 	"go.uber.org/zap"
 
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 
 	addressv1 "github.com/anchoranger/harbour/gen/harbour/address/v1"
@@ -22,6 +24,10 @@ func (handler *AddressHandler) UpdateAddress(ctx context.Context, request *addre
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_UPDATE_ADDRESS) {
+		return nil, common.ErrUnauthorized
 	}
 
 	info := request.Info

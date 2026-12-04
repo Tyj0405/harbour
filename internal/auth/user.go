@@ -19,6 +19,7 @@ type UserAuthenticationContext struct {
 }
 
 type RolePolicies struct {
+	Id       int64    `json:"id"`
 	Name     string   `json:"name"`
 	Policies []Policy `json:"policies"`
 }
@@ -69,6 +70,10 @@ func (context *UserAuthenticationContext) CanAction(resourcePolicy typesv1.Resou
 	allowed := false
 	for _, role := range context.Roles {
 		for _, policy := range role.Policies {
+			if policy.Resource == typesv1.ResourcePolicy_RESOURCE_POLICY_ADMIN {
+				return true
+			}
+
 			if policy.Resource == resourcePolicy {
 				switch policy.Action {
 				case models.PolicyActionAllow:

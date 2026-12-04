@@ -6,6 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	vesselv1 "github.com/anchoranger/harbour/gen/harbour/vessel/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
@@ -17,6 +19,10 @@ func (handler *VesselHandler) DeleteVessel(ctx context.Context, request *vesselv
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_DELETE_VESSEL) {
+		return nil, common.ErrUnauthorized
 	}
 
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {

@@ -21,12 +21,18 @@ func (handler *UserHandler) UpdateUser(ctx context.Context, request *userv1.Upda
 		return nil, common.ErrUnauthenticated
 	}
 
-	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_OTHER_USER) {
-		return nil, common.ErrUnauthorized
-	}
-
 	info := request.Info
 	updatePaths := request.UpdateMask.Paths
+	if userContext.UserId == info.Id {
+		if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_USER) {
+			return nil, common.ErrUnauthorized
+		}
+	} else {
+		if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_OTHER_USER) {
+			return nil, common.ErrUnauthorized
+		}
+	}
+
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		return nil, models.New(tx).UpdateUser(ctx, &models.UpdateUserParams{
 			ID:                  info.Id,
