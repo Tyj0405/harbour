@@ -3,15 +3,17 @@ package auth
 import (
 	"bytes"
 	"crypto/rand"
+	_ "embed"
 	"fmt"
 	"html/template"
 	"math/big"
-	"os"
-	"path/filepath"
 
 	"github.com/anchoranger/harbour/internal/infrastructure/email"
 	"github.com/anchoranger/harbour/internal/models"
 )
+
+//go:embed "one_time_code.html.tmpl"
+var oneTimeCodeTemplate string
 
 func GenerateSixDigitCode() (string, error) {
 	code, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
@@ -22,10 +24,7 @@ func GenerateSixDigitCode() (string, error) {
 }
 
 func SendOneTimeCodeEmail(emailClient email.EmailClient, emailAddress string, ctx models.OneTimeCodeEmailContext) error {
-	dir, _ := os.Getwd()
-
-	tmplFile := "one_time_code.html.tmpl"
-	tmpl, err := template.New(tmplFile).ParseFiles(filepath.Join(dir, "template", tmplFile))
+	tmpl, err := template.New("one_time_code_template").Parse(oneTimeCodeTemplate)
 	if err != nil {
 		return err
 	}
