@@ -7,6 +7,7 @@ import (
 	"uuid"
 
 	"connectrpc.com/connect/v2"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/jackc/pgx/v5"
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
@@ -22,6 +23,10 @@ func (f *FileHandler) UploadFile(ctx context.Context, stream filev1connect.FileS
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_UPLOAD_FILE) {
+		return common.ErrUnauthorized
 	}
 
 	req, err := stream.Receive()

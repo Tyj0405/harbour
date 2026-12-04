@@ -22,8 +22,14 @@ func (handler *UserHandler) UpdateUserPassword(ctx context.Context, request *use
 		return nil, common.ErrUnauthenticated
 	}
 
-	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_OTHER_USER) {
-		return nil, common.ErrUnauthorized
+	if userContext.UserId == request.UserId {
+		if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_USER) {
+			return nil, common.ErrUnauthorized
+		}
+	} else {
+		if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_OTHER_USER) {
+			return nil, common.ErrUnauthorized
+		}
 	}
 
 	hashedPassword, err := argon2id.CreateHash(request.Password, argon2id.DefaultParams)

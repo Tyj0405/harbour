@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"connectrpc.com/connect/v2"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	. "github.com/icza/gox/gox"
 	"github.com/jackc/pgx/v5"
 	"github.com/twpayne/go-geom"
@@ -25,6 +26,10 @@ func (handler *VesselHandler) UpdateVessel(ctx context.Context, request *vesselv
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_VESSEL) {
+		return nil, common.ErrUnauthorized
 	}
 
 	var coordinate *geom.MultiPolygon

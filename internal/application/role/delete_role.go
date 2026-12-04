@@ -23,6 +23,10 @@ func (handler *RoleHandler) DeleteRole(ctx context.Context, request *rolev1.Dele
 		return nil, common.ErrUnauthenticated
 	}
 
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_DELETE_ROLE) {
+		return nil, common.ErrUnauthorized
+	}
+
 	for _, role := range userContext.Roles {
 		if role.Id == request.Id {
 			return nil, common.ErrConflict

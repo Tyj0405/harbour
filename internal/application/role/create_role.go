@@ -24,6 +24,10 @@ func (handler *RoleHandler) CreateRole(ctx context.Context, request *rolev1.Crea
 		return nil, common.ErrUnauthenticated
 	}
 
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_CREATE_ROLE) {
+		return nil, common.ErrUnauthorized
+	}
+
 	info := request.Info
 	for _, policy := range info.Policies {
 		if policy.Action == typesv1.PolicyAction_POLICY_ACTION_ALLOW && !userContext.CanAction(policy.Resource) {

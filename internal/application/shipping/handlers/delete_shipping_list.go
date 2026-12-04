@@ -4,6 +4,7 @@ import (
 	"context"
 
 	shippinglistv1 "github.com/anchoranger/harbour/gen/harbour/shipping/list/v1"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/anchoranger/harbour/internal/application/common"
 	"github.com/anchoranger/harbour/internal/auth"
 	"github.com/anchoranger/harbour/internal/ctx/user"
@@ -14,6 +15,11 @@ func (s *ShippingListHandler) DeleteShippingList(ctx context.Context, request *s
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
 	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_DELETE_SHIPPING_LIST) {
+		return nil, common.ErrUnauthorized
+	}
+
 	response, err := s.service.DeleteShippingList(ctx, userContext.TenantId, request)
 	if err != nil {
 		return nil, shippingServiceError(err)

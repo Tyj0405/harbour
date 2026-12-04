@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"connectrpc.com/connect/v2"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/twpayne/go-geom"
 	"github.com/twpayne/go-geom/encoding/geojson"
@@ -20,6 +21,10 @@ func (handler *AddressHandler) CreateAddress(ctx context.Context, request *addre
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_CREATE_ADDRESS) {
+		return nil, common.ErrUnauthorized
 	}
 
 	info := request.Info

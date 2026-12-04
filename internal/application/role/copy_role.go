@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/icza/gox/slicesx"
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
@@ -19,6 +20,10 @@ func (handler *RoleHandler) CopyRole(ctx context.Context, request *rolev1.CopyRo
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_CREATE_ROLE) {
+		return nil, common.ErrUnauthorized
 	}
 
 	roleId, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (int64, error) {

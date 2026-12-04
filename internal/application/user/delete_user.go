@@ -20,8 +20,14 @@ func (handler *UserHandler) DeleteUser(ctx context.Context, request *userv1.Dele
 		return nil, common.ErrUnauthenticated
 	}
 
-	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_DELETE_OTHER_USER) {
-		return nil, common.ErrUnauthenticated
+	if userContext.UserId == request.Id {
+		if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_DELETE_USER) {
+			return nil, common.ErrUnauthorized
+		}
+	} else {
+		if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_DELETE_OTHER_USER) {
+			return nil, common.ErrUnauthorized
+		}
 	}
 
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {

@@ -22,6 +22,10 @@ func (handler *CompanyHandler) UpdateCompany(ctx context.Context, request *compa
 		return nil, common.ErrUnauthenticated
 	}
 
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_COMPANY) {
+		return nil, common.ErrUnauthorized
+	}
+
 	info := request.Info
 	updatePaths := request.UpdateMask.Paths
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {

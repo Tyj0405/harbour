@@ -23,6 +23,10 @@ func (handler *RoleHandler) UpdateRole(ctx context.Context, request *rolev1.Upda
 		return nil, common.ErrUnauthenticated
 	}
 
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_ROLE) {
+		return nil, common.ErrUnauthorized
+	}
+
 	info := request.Info
 	updatePaths := request.UpdateMask.Paths
 	if slices.Contains(updatePaths, "policies") {

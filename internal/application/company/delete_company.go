@@ -3,6 +3,7 @@ package company
 import (
 	"context"
 
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
 
@@ -17,6 +18,10 @@ func (handler *CompanyHandler) DeleteCompany(ctx context.Context, request *compa
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_DELETE_COMPANY) {
+		return nil, common.ErrUnauthorized
 	}
 
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {

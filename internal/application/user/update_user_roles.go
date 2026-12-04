@@ -22,8 +22,14 @@ func (handler *UserHandler) UpdateUserRoles(ctx context.Context, request *userv1
 		return nil, common.ErrUnauthenticated
 	}
 
-	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_OTHER_USER) {
-		return nil, common.ErrUnauthorized
+	if userContext.UserId == request.UserId {
+		if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_USER) {
+			return nil, common.ErrUnauthorized
+		}
+	} else {
+		if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_OTHER_USER) {
+			return nil, common.ErrUnauthorized
+		}
 	}
 
 	_, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {

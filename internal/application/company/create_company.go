@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"connectrpc.com/connect/v2"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/twpayne/go-geom"
 	"github.com/twpayne/go-geom/encoding/geojson"
@@ -22,6 +23,10 @@ func (handler *CompanyHandler) CreateCompany(ctx context.Context, request *compa
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_CREATE_COMPANY) {
+		return nil, common.ErrUnauthorized
 	}
 
 	info := request.Info

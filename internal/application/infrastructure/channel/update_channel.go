@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"connectrpc.com/connect/v2"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/twpayne/go-geom"
 	"github.com/twpayne/go-geom/encoding/geojson"
@@ -21,6 +22,10 @@ func (handler *ChannelHandler) UpdateChannel(ctx context.Context, request *chann
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateImpersonate) {
 		return nil, common.ErrUnauthenticated
+	}
+
+	if !userContext.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_EDIT_INFRASTRUCTURE) {
+		return nil, common.ErrUnauthorized
 	}
 
 	info := request.Info
