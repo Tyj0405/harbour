@@ -7,6 +7,8 @@ import (
 	"github.com/alexedwards/argon2id"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/anchoranger/harbour/internal/application/user"
+
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 
 	rootmodels "github.com/anchoranger/harbour/gen/dbsqlc/root"
@@ -54,6 +56,11 @@ func (s *TenantHandler) RegisterTenant(ctx context.Context, request *v1.Register
 				PhoneNumber:    nil,
 				HashedPassword: &hashedPassword,
 			})
+			if err != nil {
+				return 0, common.ErrInternal
+			}
+
+			err = user.MergeUserRoles(ctx, tx, userId, []int64{1}) // assumed admin role is 1
 			if err != nil {
 				return 0, common.ErrInternal
 			}
