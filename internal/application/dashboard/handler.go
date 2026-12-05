@@ -19,6 +19,7 @@ import (
 
 type Handler struct {
 	dashboardv1connect.UnimplementedUserDashboardServiceHandler
+	dashboardv1connect.UnimplementedDashboardServiceHandler
 	pool   *database.Pool
 	logger *otelzap.Logger
 }
