@@ -47,7 +47,7 @@ func encodeLayouts(layouts []*dashboardv1.DashboardLayoutInput) ([]byte, error) 
 	return json.Marshal(records)
 }
 
-func (h *Handler) dashboardError(ctx context.Context, err error) error {
+func (handler *Handler) dashboardError(ctx context.Context, err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return common.ErrNotFound
 	}
@@ -59,11 +59,11 @@ func (h *Handler) dashboardError(ctx context.Context, err error) error {
 	if errors.As(err, &constraint) && constraint.Code == "23503" {
 		return connect.NewError(connect.CodeInvalidArgument, "a referenced dashboard resource no longer exists")
 	}
-	h.logger.ErrorContext(ctx, "dashboard operation failed", zap.Error(err))
+	handler.logger.ErrorContext(ctx, "dashboard operation failed", zap.Error(err))
 	return common.ErrInternal
 }
 
-func (h *Handler) GetOperationalOverview(ctx context.Context, request *dashboardv1.GetOperationalOverviewRequest) (*dashboardv1.GetOperationalOverviewResponse, error) {
+func (handler *Handler) GetOperationalOverview(ctx context.Context, request *dashboardv1.GetOperationalOverviewRequest) (*dashboardv1.GetOperationalOverviewResponse, error) {
 	caller, ok := user.FromContext(ctx)
 	if !ok || !caller.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
@@ -72,27 +72,27 @@ func (h *Handler) GetOperationalOverview(ctx context.Context, request *dashboard
 	if request.NumberOfRecents != nil {
 		limit = int32(request.GetNumberOfRecents())
 	}
-	data, err := h.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) ([]byte, error) {
+	data, err := handler.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) ([]byte, error) {
 		return models.New(tx).GetDashboardOperationalOverview(ctx, &models.GetDashboardOperationalOverviewParams{PortID: request.PortId, RecentLimit: limit})
 	})
 	if err != nil {
-		return nil, h.dashboardError(ctx, err)
+		return nil, handler.dashboardError(ctx, err)
 	}
 	overview := &dashboardv1.OperationalOverview{}
 	if err := protojson.Unmarshal(data, overview); err != nil {
-		return nil, h.dashboardError(ctx, err)
+		return nil, handler.dashboardError(ctx, err)
 	}
 	return &dashboardv1.GetOperationalOverviewResponse{Overview: overview}, nil
 }
 
-func (h *Handler) ListDashboards(ctx context.Context, request *dashboardv1.ListDashboardsRequest) (*dashboardv1.ListDashboardsResponse, error) {
+func (handler *Handler) ListDashboards(ctx context.Context, request *dashboardv1.ListDashboardsRequest) (*dashboardv1.ListDashboardsResponse, error) {
 	caller, ok := user.FromContext(ctx)
 	if !ok || !caller.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
 	}
 	page, size := request.Pagination.Page, request.Pagination.PageSize
 	var total int64
-	rows, err := h.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) ([]*models.ListDashboardsRow, error) {
+	rows, err := handler.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) ([]*models.ListDashboardsRow, error) {
 		if _, err := tx.Exec(ctx, "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"); err != nil {
 			return nil, err
 		}
@@ -105,10 +105,10 @@ func (h *Handler) ListDashboards(ctx context.Context, request *dashboardv1.ListD
 		return q.ListDashboards(ctx, &models.ListDashboardsParams{UserID: caller.UserId, SearchQuery: request.GetQuery(), PortIds: request.PortId, CreatorIds: request.CreatedByUserId, MyPreference: request.IsMyPreference, PortDefault: request.IsPortDefault, ResultLimit: int32(size), ResultOffset: int64(uint64(page-1) * uint64(size))})
 	})
 	if err != nil {
-		return nil, h.dashboardError(ctx, err)
+		return nil, handler.dashboardError(ctx, err)
 	}
 	if total > math.MaxUint32 {
-		return nil, h.dashboardError(ctx, fmt.Errorf("dashboard count exceeds pagination capacity"))
+		return nil, handler.dashboardError(ctx, fmt.Errorf("dashboard count exceeds pagination capacity"))
 	}
 	pages := max(uint32(1), uint32((uint64(total)+uint64(size)-1)/uint64(size)))
 	response := &dashboardv1.ListDashboardsResponse{Pagination: &typesv1.PaginationResponse{CurrentPage: page, TotalPage: pages, TotalCount: uint32(total), NumberOfResults: uint32(len(rows))}}
@@ -118,12 +118,12 @@ func (h *Handler) ListDashboards(ctx context.Context, request *dashboardv1.ListD
 	return response, nil
 }
 
-func (h *Handler) GetDashboard(ctx context.Context, request *dashboardv1.GetDashboardRequest) (*dashboardv1.GetDashboardResponse, error) {
+func (handler *Handler) GetDashboard(ctx context.Context, request *dashboardv1.GetDashboardRequest) (*dashboardv1.GetDashboardResponse, error) {
 	caller, ok := user.FromContext(ctx)
 	if !ok || !caller.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
 	}
-	details, err := h.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (*dashboardv1.DashboardDetails, error) {
+	details, err := handler.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (*dashboardv1.DashboardDetails, error) {
 		if _, err := tx.Exec(ctx, "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"); err != nil {
 			return nil, err
 		}
@@ -151,12 +151,12 @@ func (h *Handler) GetDashboard(ctx context.Context, request *dashboardv1.GetDash
 		return result, nil
 	})
 	if err != nil {
-		return nil, h.dashboardError(ctx, err)
+		return nil, handler.dashboardError(ctx, err)
 	}
 	return &dashboardv1.GetDashboardResponse{Details: details}, nil
 }
 
-func (h *Handler) CreateDashboard(ctx context.Context, request *dashboardv1.CreateDashboardRequest) (*dashboardv1.CreateDashboardResponse, error) {
+func (handler *Handler) CreateDashboard(ctx context.Context, request *dashboardv1.CreateDashboardRequest) (*dashboardv1.CreateDashboardResponse, error) {
 	caller, ok := user.FromContext(ctx)
 	if !ok || !caller.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
@@ -165,7 +165,7 @@ func (h *Handler) CreateDashboard(ctx context.Context, request *dashboardv1.Crea
 	if err != nil {
 		return nil, err
 	}
-	id, err := h.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (int64, error) {
+	id, err := handler.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (int64, error) {
 		q := models.New(tx)
 		// Serialize per-user preferences; creating a private layout selects it atomically.
 		if _, err := q.LockDashboardPreferenceUser(ctx, caller.UserId); err != nil {
@@ -187,12 +187,12 @@ func (h *Handler) CreateDashboard(ctx context.Context, request *dashboardv1.Crea
 		return row.ID, nil
 	})
 	if err != nil {
-		return nil, h.dashboardError(ctx, err)
+		return nil, handler.dashboardError(ctx, err)
 	}
 	return &dashboardv1.CreateDashboardResponse{CreatedId: id}, nil
 }
 
-func (h *Handler) UpdateDashboard(ctx context.Context, request *dashboardv1.UpdateDashboardRequest) (*dashboardv1.UpdateDashboardResponse, error) {
+func (handler *Handler) UpdateDashboard(ctx context.Context, request *dashboardv1.UpdateDashboardRequest) (*dashboardv1.UpdateDashboardResponse, error) {
 	caller, ok := user.FromContext(ctx)
 	if !ok || !caller.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
@@ -201,7 +201,7 @@ func (h *Handler) UpdateDashboard(ctx context.Context, request *dashboardv1.Upda
 	if err != nil {
 		return nil, err
 	}
-	_, err = h.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
+	_, err = handler.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		q := models.New(tx)
 		if request.Info.PortId != nil {
 			current, err := q.GetDashboard(ctx, &models.GetDashboardParams{ID: request.Id, UserID: caller.UserId})
@@ -223,17 +223,17 @@ func (h *Handler) UpdateDashboard(ctx context.Context, request *dashboardv1.Upda
 		return nil, q.InsertDashboardLayouts(ctx, &models.InsertDashboardLayoutsParams{DashboardID: request.Id, Layouts: layouts})
 	})
 	if err != nil {
-		return nil, h.dashboardError(ctx, err)
+		return nil, handler.dashboardError(ctx, err)
 	}
 	return &dashboardv1.UpdateDashboardResponse{}, nil
 }
 
-func (h *Handler) SetMyDashboardPreference(ctx context.Context, request *dashboardv1.SetMyDashboardPreferenceRequest) (*dashboardv1.SetMyDashboardPreferenceResponse, error) {
+func (handler *Handler) SetMyDashboardPreference(ctx context.Context, request *dashboardv1.SetMyDashboardPreferenceRequest) (*dashboardv1.SetMyDashboardPreferenceResponse, error) {
 	caller, ok := user.FromContext(ctx)
 	if !ok || !caller.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
 	}
-	_, err := h.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
+	_, err := handler.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		q := models.New(tx)
 		if _, err := q.LockDashboardPreferenceUser(ctx, caller.UserId); err != nil {
 			return nil, err
@@ -251,12 +251,12 @@ func (h *Handler) SetMyDashboardPreference(ctx context.Context, request *dashboa
 		return nil, q.AddMyDashboardPreference(ctx, &models.AddMyDashboardPreferenceParams{UserID: caller.UserId, DashboardID: row.ID})
 	})
 	if err != nil {
-		return nil, h.dashboardError(ctx, err)
+		return nil, handler.dashboardError(ctx, err)
 	}
 	return &dashboardv1.SetMyDashboardPreferenceResponse{}, nil
 }
 
-func (h *Handler) SetPortDefaultDashboardPreference(ctx context.Context, request *dashboardv1.SetPortDefaultDashboardPreferenceRequest) (*dashboardv1.SetPortDefaultDashboardPreferenceResponse, error) {
+func (handler *Handler) SetPortDefaultDashboardPreference(ctx context.Context, request *dashboardv1.SetPortDefaultDashboardPreferenceRequest) (*dashboardv1.SetPortDefaultDashboardPreferenceResponse, error) {
 	caller, ok := user.FromContext(ctx)
 	if !ok || !caller.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
@@ -264,7 +264,7 @@ func (h *Handler) SetPortDefaultDashboardPreference(ctx context.Context, request
 	if !caller.CanAction(typesv1.ResourcePolicy_RESOURCE_POLICY_ADMIN) {
 		return nil, common.ErrUnauthorized
 	}
-	_, err := h.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
+	_, err := handler.pool.WithTenantSchema(ctx, caller.TenantId, func(ctx context.Context, tx pgx.Tx) (any, error) {
 		q := models.New(tx)
 		row, err := q.GetDashboard(ctx, &models.GetDashboardParams{ID: request.Id, UserID: caller.UserId})
 		if err != nil {
@@ -282,7 +282,7 @@ func (h *Handler) SetPortDefaultDashboardPreference(ctx context.Context, request
 		return nil, q.AddPortDashboardPreference(ctx, &models.AddPortDashboardPreferenceParams{PortID: row.PortID, DashboardID: row.ID})
 	})
 	if err != nil {
-		return nil, h.dashboardError(ctx, err)
+		return nil, handler.dashboardError(ctx, err)
 	}
 	return &dashboardv1.SetPortDefaultDashboardPreferenceResponse{}, nil
 }
