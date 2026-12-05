@@ -147,7 +147,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	cargov1connect.RegisterCargoServiceHandler(server, cargohandler.NewHandler(pool, logger))
 	containerv1connect.RegisterContainerServiceHandler(server, containerhandler.NewHandler(pool, logger))
 	dashboardv1connect.RegisterUserDashboardServiceHandler(server, dashboardhandler.NewHandler(pool, logger))
-	dashboardv1connect.RegisterDashboardServiceHandler(server, &dashboardv1connect.UnimplementedDashboardServiceHandler{})
+	dashboardv1connect.RegisterDashboardServiceHandler(server, dashboardhandler.NewHandler(pool, logger))
 	notificationv1connect.RegisterUserNotificationServiceHandler(server, notificationhandler.NewUserHandler(pool, logger))
 	notificationv1connect.RegisterAdminNotificationServiceHandler(server, notificationhandler.NewAdminHandler(pool, logger))
 	listv1connect.RegisterShippingListServiceHandler(server, shippinghandler.NewListHandler(pool, logger))
