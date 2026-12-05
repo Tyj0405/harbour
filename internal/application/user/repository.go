@@ -10,8 +10,8 @@ import (
 
 const mergeUserRolesStmt = `
 MERGE INTO user_roles old
-USING (SELECT unnest($2::bigint[]) "roles_id") new
-ON old.user_id = $1 AND old.role_id = new.roles_id
+USING (SELECT unnest($2::bigint[]) "role_id") new
+ON old.user_id = $1 AND old.role_id = new.role_id
 WHEN NOT MATCHED BY TARGET THEN
     INSERT VALUES ($1, new.role_id)
 WHEN NOT MATCHED BY SOURCE AND old.user_id = $1 THEN
