@@ -159,3 +159,37 @@ RETURNING id;
 INSERT INTO notification_dispatches (notification_id, user_id, is_important)
 VALUES (sqlc.arg(notification_id), sqlc.arg(user_id), sqlc.arg(is_important))
 ON CONFLICT (notification_id, user_id) DO NOTHING;
+
+-- name: CreateNotificationDispatches :exec
+INSERT INTO notification_dispatches (notification_id, user_id, is_important)
+SELECT sqlc.arg(notification_id), recipients.user_id, recipients.is_important
+FROM (SELECT unnest(sqlc.arg(user_ids)::bigint[]) AS user_id, unnest(sqlc.arg(important_flags)::boolean[]) AS is_important) recipients
+JOIN users u ON u.id = recipients.user_id AND u.deleted_at IS NULL
+ON CONFLICT (notification_id, user_id) DO NOTHING;
+
+-- name: ListCargoNotificationRecipients :many
+SELECT DISTINCT u.id
+FROM users u
+JOIN user_roles ur ON ur.user_id = u.id
+JOIN roles r ON r.id = ur.role_id
+WHERE u.deleted_at IS NULL AND r.deleted_at IS NULL
+  AND lower(r.name) IN (SELECT lower(name) FROM unnest(sqlc.arg(role_names)::text[]) AS name)
+  AND u.id <> sqlc.arg(actor_id)
+ORDER BY u.id;
+
+-- Task assignment creates notifications and dispatches in one statement.
+-- name: CreateTaskAssignmentNotifications :exec
+WITH created AS (
+    INSERT INTO notifications(title, content, created_by)
+    SELECT 'Task assigned: ' || task.name,
+           'Task TSK-' || task.id::text || ' has been assigned to you.',
+           sqlc.arg(actor_id)::bigint
+    FROM tasks task
+    JOIN users recipient ON recipient.id = sqlc.arg(recipient_id)::bigint
+    WHERE task.id = ANY(sqlc.arg(task_ids)::bigint[])
+      AND recipient.deleted_at IS NULL
+      AND recipient.id <> sqlc.arg(actor_id)::bigint
+    RETURNING id
+)
+INSERT INTO notification_dispatches(notification_id,user_id,is_important)
+SELECT id,sqlc.arg(recipient_id)::bigint,FALSE FROM created;

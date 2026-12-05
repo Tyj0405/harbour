@@ -33,15 +33,18 @@ func (s *NotificationService) CreateNotification(
 			return 0, fmt.Errorf("create notification: %w", err)
 		}
 
+		userIDs := make([]int64, 0, len(recipients))
+		important := make([]bool, 0, len(recipients))
 		for _, recipient := range recipients {
-			if err := queries.CreateNotificationDispatch(ctx, &models.CreateNotificationDispatchParams{
-				NotificationID: notificationID,
-				UserID:         recipient.userID,
-				IsImportant:    recipient.isImportant,
-			}); err != nil {
-				return 0, fmt.Errorf("create notification dispatch: %w", err)
-			}
+			userIDs = append(userIDs, recipient.userID)
+			important = append(important, recipient.isImportant)
 		}
+		if err := queries.CreateNotificationDispatches(ctx, &models.CreateNotificationDispatchesParams{
+			NotificationID: notificationID, UserIds: userIDs, ImportantFlags: important,
+		}); err != nil {
+			return 0, fmt.Errorf("create notification dispatch: %w", err)
+		}
+
 		return notificationID, nil
 	})
 	if err != nil {

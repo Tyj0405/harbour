@@ -33,21 +33,10 @@ func (s *TaskService) AssignTasks(ctx context.Context, tenantID, userID int64, r
 			return nil, ErrTaskNotFound
 		}
 
-		for _, taskID := range updatedIDs {
-			task, err := queries.GetTaskSummary(ctx, taskID)
-			if err != nil {
-				return nil, fmt.Errorf("get assigned task: %w", err)
-			}
-			if err := s.notificationDispatch.Create(
-				ctx,
-				queries,
-				userID,
-				"Task assigned: "+task.Name,
-				fmt.Sprintf("Task TSK-%d has been assigned to you.", task.ID),
-				request.GetAssignedUserId(),
-			); err != nil {
-				return nil, err
-			}
+		if err := queries.CreateTaskAssignmentNotifications(ctx, &models.CreateTaskAssignmentNotificationsParams{
+			ActorID: userID, RecipientID: request.GetAssignedUserId(), TaskIds: updatedIDs,
+		}); err != nil {
+			return nil, fmt.Errorf("notify task assignment: %w", err)
 		}
 		return updatedIDs, nil
 	})

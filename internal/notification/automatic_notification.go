@@ -9,10 +9,10 @@ import (
 
 // NotificationDispatch records system-triggered notifications inside the
 // caller's existing tenant transaction.
-type NotificationDispatch struct{}
+type NotificationDispatch struct{ CargoRecipientRoles []string }
 
 func NewNotificationDispatch() *NotificationDispatch {
-	return &NotificationDispatch{}
+	return &NotificationDispatch{CargoRecipientRoles: []string{"Admin"}}
 }
 
 func (d *NotificationDispatch) Create(
@@ -43,14 +43,14 @@ func (d *NotificationDispatch) Create(
 		return fmt.Errorf("create automatic notification: %w", err)
 	}
 
+	userIDs := make([]int64, 0, len(seen))
 	for recipientID := range seen {
-		if err := queries.CreateNotificationDispatch(ctx, &models.CreateNotificationDispatchParams{
-			NotificationID: notificationID,
-			UserID:         recipientID,
-			IsImportant:    false,
-		}); err != nil {
-			return fmt.Errorf("dispatch automatic notification: %w", err)
-		}
+		userIDs = append(userIDs, recipientID)
+	}
+	if err := queries.CreateNotificationDispatches(ctx, &models.CreateNotificationDispatchesParams{
+		NotificationID: notificationID, UserIds: userIDs, ImportantFlags: make([]bool, len(userIDs)),
+	}); err != nil {
+		return fmt.Errorf("dispatch automatic notification: %w", err)
 	}
 	return nil
 }

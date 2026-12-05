@@ -1,11 +1,15 @@
 package services
 
-import "github.com/anchoranger/harbour/internal/infrastructure/database"
+import (
+	"github.com/anchoranger/harbour/internal/infrastructure/database"
+	"github.com/anchoranger/harbour/internal/notification"
+)
 
 type ShippingMovementService struct {
-	pool *database.Pool
+	pool                 *database.Pool
+	notificationDispatch *notification.NotificationDispatch
 }
 
-func NewMovementService(pool *database.Pool) *ShippingMovementService {
-	return &ShippingMovementService{pool: pool}
+func NewMovementService(pool *database.Pool, notificationDispatch *notification.NotificationDispatch) *ShippingMovementService {
+	return &ShippingMovementService{pool: pool, notificationDispatch: notificationDispatch}
 }

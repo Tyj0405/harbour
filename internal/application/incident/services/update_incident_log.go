@@ -60,7 +60,7 @@ func (s *IncidentService) UpdateIncidentLog(ctx context.Context, tenantID int64,
 			return nil, err
 		}
 
-		if len(info.ImageReplacement.Items) > 0 {
+		if len(info.ImageReplacement.Items) == 0 {
 			return nil, nil
 		}
 
