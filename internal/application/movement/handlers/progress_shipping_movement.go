@@ -20,7 +20,7 @@ func (s *ShippingMovementHandler) ProgressShippingMovement(ctx context.Context, 
 		return nil, common.ErrUnauthorized
 	}
 
-	response, err := s.service.ProgressShippingMovement(ctx, userContext.TenantId, request)
+	response, err := s.service.ProgressShippingMovement(ctx, userContext.TenantId, userContext.UserId, request)
 	if err != nil {
 		return nil, movementServiceError(err)
 	}

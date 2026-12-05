@@ -9,9 +9,10 @@ import (
 
 	models "github.com/anchoranger/harbour/gen/dbsqlc/multitenant"
 	shippingmovementv1 "github.com/anchoranger/harbour/gen/harbour/shipping/movement/v1"
+	typesv1 "github.com/anchoranger/harbour/gen/harbour/types/v1"
 )
 
-func (s *ShippingMovementService) ProgressShippingMovement(ctx context.Context, tenantID int64, request *shippingmovementv1.ProgressShippingMovementRequest) (*shippingmovementv1.ProgressShippingMovementResponse, error) {
+func (s *ShippingMovementService) ProgressShippingMovement(ctx context.Context, tenantID, userID int64, request *shippingmovementv1.ProgressShippingMovementRequest) (*shippingmovementv1.ProgressShippingMovementResponse, error) {
 	cargoIDs := make([]int64, 0, len(request.GetItems()))
 	for _, item := range request.GetItems() {
 		cargoIDs = append(cargoIDs, item.GetCargoId())
@@ -37,6 +38,22 @@ func (s *ShippingMovementService) ProgressShippingMovement(ctx context.Context, 
 		if err := createMovement(
 			ctx, queries, request.GetShippingListId(), request.GetMovementType(),
 			request.GetVesselId(), request.Remarks, request.GetItems(),
+		); err != nil {
+			return nil, err
+		}
+		recipients, err := queries.ListCargoNotificationRecipients(ctx, &models.ListCargoNotificationRecipientsParams{
+			RoleNames: s.notificationDispatch.CargoRecipientRoles, ActorID: userID,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("resolve cargo notification recipients: %w", err)
+		}
+		title := "Cargo onloading recorded"
+		if request.GetMovementType() == typesv1.ShippingMovementType_SHIPPING_MOVEMENT_TYPE_UNLOADING {
+			title = "Cargo unloading recorded"
+		}
+		if err := s.notificationDispatch.Create(ctx, queries, userID, title,
+			fmt.Sprintf("%d cargo item(s) recorded for shipping label SHP-%d.", len(cargoIDs), request.GetShippingListId()),
+			recipients...,
 		); err != nil {
 			return nil, err
 		}

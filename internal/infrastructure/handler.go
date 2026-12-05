@@ -151,7 +151,7 @@ func NewHandler(pool *database.Pool, redis *redis.Client, logger *otelzap.Logger
 	notificationv1connect.RegisterUserNotificationServiceHandler(server, notificationhandler.NewUserHandler(pool, logger))
 	notificationv1connect.RegisterAdminNotificationServiceHandler(server, notificationhandler.NewAdminHandler(pool, logger))
 	listv1connect.RegisterShippingListServiceHandler(server, shippinghandler.NewListHandler(pool, logger))
-	movementv1connect.RegisterShippingMovementServiceHandler(server, movementhandler.NewMovementHandler(pool, logger))
+	movementv1connect.RegisterShippingMovementServiceHandler(server, movementhandler.NewMovementHandler(pool, logger, notificationDispatcher))
 	taskv1connect.RegisterTaskServiceHandler(server, taskhandler.NewHandler(pool, logger, notificationDispatcher))
 	vesselv1connect.RegisterVesselServiceHandler(server, vesselhandler.NewHandler(pool, logger))
 	companyv1connect.RegisterCompanyServiceHandler(server, companyhandler.NewHandler(pool, logger))
