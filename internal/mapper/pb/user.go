@@ -10,9 +10,13 @@ import (
 
 func MapToUser(item *models.User) *typesv1.User {
 	return &typesv1.User{
-		Id:          item.ID,
-		Username:    item.Username,
-		Email:       If(item.Email != nil, *item.Email, ""),
+		Id:       item.ID,
+		Username: item.Username,
+		Email: IfFunc(item.Email != nil, func() string {
+			return *item.Email
+		}, func() string {
+			return ""
+		}),
 		DisplayName: item.DisplayName,
 		PhoneNumber: item.PhoneNumber,
 		CreatedAt:   timestamppb.New(item.CreatedAt),
