@@ -28,16 +28,16 @@ func NewHandler(pool *database.Pool, logger *otelzap.Logger) *Handler {
 	return &Handler{pool: pool, logger: logger}
 }
 
-func (handler *Handler) GetOperationalResourceCounts(ctx context.Context, _ *dashboardv1.GetOperationalResourceCountsRequest) (*dashboardv1.GetOperationalResourceCountsResponse, error) {
+func (h *Handler) GetOperationalResourceCounts(ctx context.Context, _ *dashboardv1.GetOperationalResourceCountsRequest) (*dashboardv1.GetOperationalResourceCountsResponse, error) {
 	userContext, ok := user.FromContext(ctx)
 	if !ok || !userContext.IsAuthenticated(auth.AuthenticationStateRefresh) {
 		return nil, common.ErrUnauthenticated
 	}
-	counts, err := handler.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetOperationalResourceCountsRow, error) {
+	counts, err := h.pool.WithTenantSchema(ctx, userContext.TenantId, func(ctx context.Context, tx pgx.Tx) (*models.GetOperationalResourceCountsRow, error) {
 		return models.New(tx).GetOperationalResourceCounts(ctx)
 	})
 	if err != nil {
-		handler.logger.ErrorContext(ctx, "failed to load dashboard resource counts", zap.Error(err))
+		h.logger.ErrorContext(ctx, "failed to load dashboard resource counts", zap.Error(err))
 		return nil, common.ErrInternal
 	}
 	return &dashboardv1.GetOperationalResourceCountsResponse{
