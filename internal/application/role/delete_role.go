@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"connectrpc.com/connect/v2"
 	"github.com/jackc/pgx/v5"
 	"go.uber.org/zap"
 
@@ -29,7 +30,7 @@ func (handler *RoleHandler) DeleteRole(ctx context.Context, request *rolev1.Dele
 
 	for _, role := range userContext.Roles {
 		if role.Id == request.Id {
-			return nil, common.ErrConflict
+			return nil, connect.NewError(connect.CodeAlreadyExists, "You are a member of this role. You cannot delete this role.")
 		}
 	}
 
