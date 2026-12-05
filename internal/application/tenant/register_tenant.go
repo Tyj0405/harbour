@@ -6,6 +6,7 @@ import (
 
 	"github.com/alexedwards/argon2id"
 	"github.com/jackc/pgx/v5"
+	"go.uber.org/zap"
 
 	"github.com/anchoranger/harbour/internal/application/user"
 
@@ -25,6 +26,7 @@ func (s *TenantHandler) RegisterTenant(ctx context.Context, request *v1.Register
 			return 0, common.ErrConflict
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
+			s.logger.DebugContext(ctx, "failed to find tenant existence", zap.Error(err), zap.Any("request", request))
 			return 0, common.ErrInternal
 		}
 
@@ -33,16 +35,19 @@ func (s *TenantHandler) RegisterTenant(ctx context.Context, request *v1.Register
 			Name:       request.Tenant.Name,
 		})
 		if err != nil {
+			s.logger.DebugContext(ctx, "failed to insert tenant", zap.Error(err), zap.Any("request", request))
 			return 0, common.ErrInternal
 		}
 
 		// https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#argon2id
 		hashedPassword, err := argon2id.CreateHash(request.RootUser.Password, argon2id.DefaultParams)
 		if err != nil {
+			s.logger.DebugContext(ctx, "failed to hash password", zap.Error(err), zap.Any("request", request))
 			return 0, common.ErrInternal
 		}
 
 		if err := s.pool.CreateTenantSchema(tenantId); err != nil {
+			s.logger.DebugContext(ctx, "failed to create tenant schema", zap.Error(err), zap.Any("request", request))
 			return 0, common.ErrInternal
 		}
 
@@ -57,11 +62,13 @@ func (s *TenantHandler) RegisterTenant(ctx context.Context, request *v1.Register
 				HashedPassword: &hashedPassword,
 			})
 			if err != nil {
+				s.logger.DebugContext(ctx, "failed to insert initial user", zap.Error(err), zap.Any("request", request))
 				return 0, common.ErrInternal
 			}
 
 			err = user.MergeUserRoles(ctx, tx, userId, []int64{1}) // assumed admin role is 1
 			if err != nil {
+				s.logger.DebugContext(ctx, "failed to add admin to user", zap.Error(err), zap.Any("request", request))
 				return 0, common.ErrInternal
 			}
 
